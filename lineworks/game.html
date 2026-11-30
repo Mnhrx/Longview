@@ -245,7 +245,16 @@ const DIFF = {
   hard:   { name:'Hard',    start:60000,  cost:1.2,  run:1.15, fare:0.9,  maint:[12,30], breaks:1.5, bid:[0.6,0.95],  expand:1/20, recess:0.2,  goal:25e6,  time:1.3, sale:1.1,  rep:1 },
   tycoon: { name:'Tycoon',  start:40000,  cost:1.4,  run:1.3,  fare:0.85, maint:[22,55], breaks:2,   bid:[0.55,0.9],  expand:1/10, recess:0.35, goal:250e6, time:1.6, sale:1.25, rep:2 },
 };
-const DF = () => DIFF[(S&&S.diff)||'normal'];
+const STAGES = {
+  1:{ name:'Regional operator', next:1e9,  cost:1,   run:1,    overhead:0,      pop:1,   grow:0.20, strike:0 },
+  2:{ name:'National carrier',  next:50e9, cost:1.8, run:1.35, overhead:0.0012, pop:1.4, grow:0.15, strike:1/30 },
+  3:{ name:'Global giant',      next:null, cost:3,   run:1.7,  overhead:0.002,  pop:1.8, grow:0.12, strike:1/18 },
+};
+const stageN = () => (S&&S.stage)||1;
+const SG = () => STAGES[stageN()];
+const _dfc = {};
+const DF = () => { const d=(S&&S.diff)||'normal', n=stageN(), k=d+n; if(_dfc[k]) return _dfc[k]; const b=DIFF[d], g=STAGES[n];
+  return _dfc[k] = n===1 ? b : Object.assign({}, b, { cost:b.cost*g.cost, run:b.run*g.run, maint:[b.maint[0]*g.cost, b.maint[1]*g.cost] }); };
 const goal = () => DF().goal;
 const LEGACY_KEY = 'lineworks-legacy';
 const BUYERS = [RIVAL, 'Harbourline Group', 'Aster Capital Partners'];
@@ -390,12 +399,14 @@ const airportValue = () => S.towns.filter(t=>t.airport).length * AIRPORT_COST * 
 const MAX_PLOTS = 3;
 const landPrice = t => Math.round(15000*S.infl*Math.pow(Math.max(sizeOf(t),200)/1000,0.9)*(1+0.6*(t.linesHere||0)+0.3*(t.station||0)+(t.airport?0.5:0)+(t.port?0.3:0)));
 const landValueOf = o => (o.land||[]).reduce((s2,pl)=>s2+(o.towns[pl.town]?landPrice(o.towns[pl.town]):0),0);
+const subPrice = rv => Math.round(rv.value*(0.85+0.25*clamp((sentiment()+0.3)/0.9,0,1)));
 const RIVAL_NAMES=['Meridian Transit','Coastline Express','Summit Rail','Redline Coaches','Orbit Lines','Keystone Transport','Bluewater Group','Northstar Mobility'];
 const RIVAL_COUNT={relaxed:1, normal:2, hard:3, tycoon:4};
+const rivalTarget = () => Math.min(RIVAL_NAMES.length, (RIVAL_COUNT[S.diff||'normal']||2) + stageN() - 1);
 const rivalsOf = o => o.rivals || (o.rival ? [Object.assign({name:RIVAL},o.rival)] : []);
 const activeRivals = () => (S.rivals||[]).filter(x=>!x.owned);
 function mkRival(name, value){ return { name, value:Math.round(value), routes:[], stake:0, owned:false, divLast:0 }; }
-function initRivals(scale, r){ const n=RIVAL_COUNT[S.diff||'normal']; S.rivals=RIVAL_NAMES.slice(0,n).map(nm=>mkRival(nm, 400000*S.infl*(scale||1)*(0.6+(r?r():Math.random())*0.8))); S.rival=undefined; }
+function initRivals(scale, r){ const n=rivalTarget(); S.rivals=RIVAL_NAMES.slice(0,n).map(nm=>mkRival(nm, 400000*S.infl*(scale||1)*(0.6+(r?r():Math.random())*0.8))); S.rival=undefined; }
 function ensureRivals(){ if(!S.rivals){ S.rivals=S.rival?[Object.assign({name:RIVAL},S.rival)]:[]; S.rival=undefined; } }
 const stakeValueOf = o => rivalsOf(o).reduce((s2,rv)=>s2+(rv.owned?rv.value:(rv.stake||0)*rv.value),0);
 function assetsOf(o){ return landValueOf(o) + stakeValueOf(o) + o.vehicles.reduce((s2,v)=>s2+vehValue(v),0) + o.props.reduce((s2,b)=>s2+Math.round(propPrice(b.type,o.towns[b.town])*0.9),0) + o.towns.filter(t=>t.airport).length*AIRPORT_COST*0.5*S.infl + o.towns.filter(t=>t.port).length*PORT_COST*0.5*S.infl + o.towns.reduce((s2,t)=>s2+stationValue(t),0); }
@@ -624,7 +635,12 @@ function newGame(seed, world){
         towns:places, lines:[], vehicles:[], props:[], nextLine:1, nextVeh:1, nextTender:1, hist:[], m:freshMonth(), yearFares:0,
         infl:1, fareInfl:1, fuelUntil:0, tourismUntil:0, events:[], news:[], tenders:[], rival:undefined,
         debtMonths:0, over:false, won:false, seenIntro:false, region, stats:freshStats(), others:[], intl:[], perf:{rev:0,last:0}, nextIntl:1, projects:[], nextProj:1, land:[], tunnels:[] };
-  S.diff=ui.newDiff||S.diff||'normal'; S.legacy=loadLegacy(); S.money=Math.round(DF().start*(1+0.5*repLevel())); initRivals(1); S.companyId=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  S.diff=ui.newDiff||S.diff||'normal'; S.legacy=loadLegacy(); S.money=Math.round(DF().start*(1+0.5*repLevel()));
+  const carry=ui.carry; ui.carry=null;
+  if(carry){ S.stage=carry.stage; S.diff=carry.diff||S.diff; S.money=Math.round(carry.money); S.carried=Math.round(carry.money); S.seenIntro=true;
+    for(const t of S.towns) if(t.kind==='town'||t.kind==='village') t.pop=Math.round(t.pop*SG().pop);
+    initRivals(Math.max(1, S.money*0.02/400000)); startBoard(); news(`Started ${SG().name} (Stage ${S.stage}) with ${money(S.money)} from the sale of your last company.`); }
+  else initRivals(1); S.companyId=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   hydrate();
   for(const l of plannedLines) rasterPlanned(l);
   S.planned=Array.from(planned);
@@ -952,7 +968,7 @@ function monthlyTenders(r){
   if(S.tenders.filter(t=>t.state==='open').length<2 && r()<0.16) newTender(r,false);
   ensureRivals();
   for(const rv of S.rivals){ rv.value*=1.004+r()*0.004; const inc=rv.owned?rv.value*0.006:(rv.stake||0)*rv.value*0.005; if(inc>0){ S.money+=inc; S.m.invest+=inc; } rv.divLast=inc>0?inc:0; }
-  { const act=activeRivals(), target=RIVAL_COUNT[S.diff||'normal']||2;
+  { const act=activeRivals(), target=rivalTarget();
     if(act.length<target && (act.length===0 || r()<1/30)){ const used=new Set(S.rivals.map(x=>x.name)); let nm=RIVAL_NAMES.find(n=>!used.has(n)); if(!nm){ let k=2; while(used.has(`${RIVAL_NAMES[0]} ${k}`)) k++; nm=`${RIVAL_NAMES[0]} ${k}`; }
       const nr=mkRival(nm, Math.max(400000*S.infl, companyValue()*0.03*(0.5+r()))); S.rivals.push(nr); toast(`A new competitor, ${nm}, entered ${S.region||'the market'}.`,'bad'); news(`${nm} entered the market.`); } }
 }
@@ -1046,8 +1062,8 @@ function checkScenario(){
     toast(`${medal==='finished'?'Scenario complete':'🏅 '+medal[0].toUpperCase()+medal.slice(1)+' medal'}: ${def.name}!`,'good'); news(`Completed scenario ${def.name} (${medal}).`); sfx('ach');
     ui.sel={kind:'scenario'}; scenarioSheet(); }
 }
-function rivalExpand(r){
-  const pool=activeRivals(); if(!pool.length) return; const who=pool[Math.floor(r()*pool.length)];
+function rivalExpand(r, forced){
+  const pool=activeRivals(); if(!pool.length) return; const who=forced||pool[Math.floor(r()*pool.length)];
   const cand=[];
   for(const l of S.lines){ if(!lineVehicles(l).some(v=>MODELS[v.model].kind==='pass')) continue;
     const ts=l.stops.filter(id=>P(id).kind==='town');
@@ -1202,9 +1218,48 @@ function globalMonth(){
     if(!S.over) toast(`Cash is negative. ${4-S.debtMonths} month${4-S.debtMonths>1?'s':''} until the bank closes the company.`, 'bad'); }
   else S.debtMonths=0;
   if(!S.won && companyValue()>=goal()){ S.won=true; toast(`Company value passed ${money(goal())}. You beat ${DF().name}!`, 'good'); news(`Reached the ${DF().name} goal of ${money(goal())}.`); }
+  stageMonth(); if(S.over) return;
   checkAchievements(); checkScenario();
   requestSave(); updateDots(); updateRegionBtn();
   if(ui.sel && ui.sel.kind!=='veh' && ui.sel.kind!=='scenario') refreshSheet();
+}
+
+// ---------- stages and the board of directors ----------
+const totalLines = () => allRegions().reduce((n,o)=>n+(o.lines||[]).length,0);
+const BOARD_KINDS = ['value','profit','lines'];
+function boardGoalText(g){ if(!g) return ''; return g.kind==='value'?`Grow company value to ${money(g.target)}`:g.kind==='profit'?`Make ${money(g.target)} profit over 12 months`:`Run ${g.target} lines across all regions`; }
+function boardProgress(g){ if(!g) return 0; const cur=g.kind==='value'?companyValue():g.kind==='profit'?annualProfit():totalLines(); return cur; }
+function newBoardGoal(){ const B=S.board, k=BOARD_KINDS[(B.n||0)%BOARD_KINDS.length], v=Math.max(companyValue(),1), y=year(), due=monthIdx()>=6?y+2:y+1;
+  let target; if(k==='value') target=Math.round(v*(1+SG().grow)/1e6)*1e6; else if(k==='profit') target=Math.round(Math.max(annualProfit()*1.15, v*0.05)/1e5)*1e5; else target=totalLines()+3+stageN();
+  B.goal={ kind:k, target, due, set:y }; B.n=(B.n||0)+1; }
+function startBoard(){ S.board={ conf:3, n:0, met:0, missed:0 }; newBoardGoal(); }
+function stageMonth(){
+  const g=SG();
+  if(g.overhead){ const oh=Math.max(0,companyValue())*g.overhead; S.money-=oh; S.m.upkeep+=oh; S.overheadLast=oh; } else S.overheadLast=0;
+  if(g.strike && rng((S.day|0)*5+S.seed)()<g.strike){ const ls=S.lines.filter(l=>lineVehicles(l).length&&!(l.suspendUntil>S.day)); if(ls.length){ const l=ls[Math.floor(rng((S.day|0)+99)()*ls.length)]; l.suspendUntil=S.day+20; toast(`Strike! Staff on ${l.stops.map(x=>P(x).name).join('–')} walked out for 3 weeks.`,'bad'); news(`Strike on ${l.stops.map(x=>P(x).name).join('–')}.`); } }
+  if(stageN()>1){ if(!S.board) startBoard(); const B=S.board;
+    if(monthIdx()===0 && B.goal && year()>=B.goal.due){ const ok=boardProgress(B.goal)>=B.goal.target;
+      if(ok){ B.conf=Math.min(5,B.conf+1); B.met++; const bonus=Math.round(Math.max(0,companyValue())*0.01); S.money+=bonus; S.m.invest+=bonus; toast(`The board is happy: goal met. Bonus ${money(bonus)}.`,'good'); news(`Board goal met: ${boardGoalText(B.goal)}.`); }
+      else { B.conf-=1; B.missed++; toast(B.conf>0?`You missed the board's goal. Board confidence is down to ${B.conf}/5.`:'You missed the board\'s goal again. The board has voted you out.','bad'); news(`Missed board goal: ${boardGoalText(B.goal)}.`); }
+      if(B.conf<=0){ S.over=true; S.ousted=true; setSpeed(0); ui.sel={kind:'over'}; overSheet(); save(); return; }
+      newBoardGoal(); } }
+  if(g.next && !S.stageReady && companyValue()>=g.next){ S.stageReady=true; toast(`Stage ${stageN()+1} unlocked! Open Company to move up when you're ready.`,'good'); news(`Passed ${money(g.next)}: Stage ${stageN()+1} unlocked.`); }
+}
+function stageCard(){
+  const g=SG(), n=stageN(), B=S.board, nx=STAGES[n+1];
+  let h=`<div class="rows"><div class="row"><span>Stage ${n} · ${g.name}</span><b>${g.next?`next at ${money(g.next)}`:'final stage'}</b></div>`;
+  if(n>1&&B&&B.goal){ const cur=boardProgress(B.goal), pct=clamp(cur/Math.max(B.goal.target,1)*100,0,100);
+    h+=`<div class="row"><span>Board confidence</span><b>${'●'.repeat(Math.max(0,B.conf))}${'○'.repeat(Math.max(0,5-B.conf))}</b></div></div>
+    <h3>Board goal · due Jan ${B.goal.due}</h3><p style="margin:4px 0">${boardGoalText(B.goal)}</p><div class="goal"><i style="width:${pct}%"></i></div>
+    <div class="sub" style="margin-top:4px">${B.goal.kind==='lines'?cur:money(cur)} now · ${pct.toFixed(0)}%</div>
+    <p class="note">Meet the goal for a bonus of 1% of company value. Each miss costs one point of confidence. At zero the board votes you out and the game ends.${g.overhead?` Corporate overhead costs ${(g.overhead*100).toFixed(2)}% of company value every month (${money(S.overheadLast||0)} last month).`:''}</p>`; }
+  else h+='</div>';
+  if(S.stageReady&&nx){ const conf=ui.confirm==='stageUp';
+    h+=`<div class="note" style="border:2px solid var(--ink);border-radius:10px;padding:10px;margin-top:10px;color:var(--ink)"><b>Stage ${n+1} unlocked: ${nx.name}</b><br>
+    Costs ${nx.cost}× higher, running costs ${nx.run}× higher, monthly overhead, strikes, bigger towns, more competitors, and a board of directors setting yearly goals.
+    <div class="btns" style="margin-top:8px"><button class="btn pri" data-act="stageUp">${conf?'Tap again to move up':'Move up with my company'}</button><button class="btn" data-act="cashOut">Sell and cash out into Stage ${n+1}</button></div>
+    <span class="m">Or just keep playing Stage ${n}. This stays here until you choose.</span></div>`; }
+  return h;
 }
 
 // ---------- regions and international routes ----------
@@ -1221,7 +1276,8 @@ function openRegion(world, seed){
   S.money-=REGION_COST; S.m.build+=REGION_COST;
   S.others.push(stashActive());
   S.terrain=world.ter; S.towns=world.places; S.lines=[]; S.vehicles=[]; S.props=[]; S.tenders=[]; S.events=[]; S.perf={rev:0,last:0}; S.projects=[]; S.land=[]; S.tunnels=[];
-  initRivals(20); S.region=uniqueRegionName(world.region||'Random region'); S.seed=seed;
+  initRivals(20*SG().cost); if(stageN()>1) for(const t of S.towns) if(t.kind==='town'||t.kind==='village') t.pop=Math.round(t.pop*SG().pop);
+  S.region=uniqueRegionName(world.region||'Random region'); S.seed=seed;
   S.roads=new Array(W*H).fill(0); S.rails=new Array(W*H).fill(0); S.planned=new Array(W*H).fill(0);
   hydrate(); for(const l of world.plannedLines||[]) rasterPlanned(l); S.planned=Array.from(planned);
   newTender(rng(seed+5), true); renderStatic(); computeAll(); floats=[];
@@ -1726,7 +1782,13 @@ function diagnose(l){
     const canCar=carModes.includes(l.mode)&&lineVehicles(l).some(v=>vCars(v)<CAR.max);
     add('under-'+kind,'not enough seats',`About ${Math.round(k.demand)} ${kind==='pass'?'people':'tonnes'} a day want this line but it carries ${Math.round(k.seats)}. The rest wait and give up, which lowers town ratings.`,
       losing&&full?(l.fareMult<FARE_MAX?{act:'fare',id:l.id,d:1,label:'Raise fares'}:null):canCar?{act:'addCarLine',id:l.id,label:'Add a carriage'}:{act:'addBest',id:l.id,label:'Add a vehicle'}); } }
-  if(st.load!=null && st.load<0.35 && !out.some(o=>o.key.startsWith('over'))) add('empty','mostly empty',`Vehicles left stops only ${Math.round(st.load*100)}% full last month.`,l.fareMult>1?{act:'fare',id:l.id,d:-1,label:'Lower fares'}:{act:'removeOne',id:l.id,label:'Sell one vehicle'});
+  const under=st.pass.n&&st.pass.demand>st.pass.seats*1.2, nv=lineVehicles(l).length;
+  if(under && st.load!=null && st.load<0.5){
+    const room=carModes.includes(l.mode)&&nv>=2&&lineVehicles(l).some(v=>vCars(v)<CAR.max);
+    add('uneven','riders bunch up',`Plenty of people want this line overall, but they crowd onto a few busy stops and stretches, so trains leave the other stops only ${Math.round(st.load*100)}% full. More trains just run empty on the quiet parts.${room?' Fewer, longer trains fix this: the busy stretch gets the same seats for much lower running costs.':l.stops.length>2?' Try splitting it into a shorter line that covers just the busy stretch.':''}`,
+      room?{act:'consolidate',id:l.id,label:'Swap a train for carriages'}:l.stops.length>2?{act:'editRoute',id:l.id,label:'Edit stops'}:null);
+  }
+  if(st.load!=null && st.load<0.35 && !under && !out.some(o=>o.key.startsWith('over'))) add('empty','mostly empty',`Vehicles left stops only ${Math.round(st.load*100)}% full last month.`,l.fareMult>1?{act:'fare',id:l.id,d:-1,label:'Lower fares'}:{act:'removeOne',id:l.id,label:'Sell one vehicle'});
   if(l.fareMult>=1.3 && st.pass.n && !full) add('fare','fares high',`Fares are at ${Math.round(l.fareMult*100)}%, which puts many riders off.`,{act:'fare',id:l.id,d:-1,label:'Lower fares'});
   if(l.mode!=='air' && st.endDist<9 && st.pass.n) add('short','short route',`The ends are only ${st.endDist} tiles apart. Fares grow with distance, so short trips earn little per rider.`,{act:'editRoute',id:l.id,label:'Extend the line'});
   if(l.mode==='road' && st.pass.n && st.trip>9) add('slow','slow for distance',`A bus takes about ${Math.round(st.trip)} days end to end. On long trips people prefer trains or planes, so demand drops.`,{act:'tool',t:'rail',label:'Build a railway'});
@@ -2096,7 +2158,9 @@ function investSheet(){
   const chartP=()=>{ const h=(ipo.hist||[]); if(h.length<2) return ''; const vals=h.map(x=>x.p), mn=Math.min(...vals), mx=Math.max(...vals), Wc=300, Hc=80, px=i=>8+i*(Wc-16)/(h.length-1), py=v=>Hc-10-(v-mn)/((mx-mn)||1)*(Hc-20);
     return `<svg class="chart" viewBox="0 0 ${Wc} ${Hc}" role="img" aria-label="Share price"><path d="${vals.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ')}" fill="none" stroke="#1b2128" stroke-width="2"/><text x="8" y="10" font-size="10" fill="#6b7580" font-family="Barlow, sans-serif">$${mx.toFixed(2)}</text></svg>`; };
   const rivalCard=(rv,i)=>{ const stake=rv.stake||0, block=Math.round(rv.value*0.05*(1+stake)), sellB=Math.round(rv.value*0.05*0.95), rest=Math.round((1-stake)*rv.value*1.1);
-    if(rv.owned) return `<div class="row"><span style="color:var(--ink)">${esc(rv.name)} <span class="chip ok">yours</span><small class="m">subsidiary worth ${money(rv.value)} · pays ${money(rv.divLast||rv.value*0.006)}/mo</small></span><b></b></div>`;
+    if(rv.owned){ const sp2=subPrice(rv); return `<div class="veh" style="grid-template-columns:1fr"><div class="nm">${esc(rv.name)} <span class="chip ok">yours</span></div><div class="sp">subsidiary worth ${money(rv.value)} · pays you ${money(rv.divLast||rv.value*0.006)}/mo</div>
+      <div class="btns" style="margin-top:6px"><button class="btn sm" data-act="sellSub" data-id="${i}">${ui.confirm==='sellSub'+i?'Tap again to sell':'Sell · '+money(sp2)}</button></div>
+      <small class="m">Buyers pay 85–110% of value depending on market mood. The new owners compete with you again.</small></div>`; }
     return `<div class="veh" style="grid-template-columns:1fr"><div class="nm">${esc(rv.name)}</div><div class="sp">worth ${money(rv.value)} · your stake ${Math.round(stake*100)}% · dividend ${money(rv.divLast||0)}/mo · ${rv.routes.length} rival service${rv.routes.length===1?'':'s'}</div>
       <div class="btns" style="margin-top:6px"><button class="btn pri sm" data-act="buyStake" data-id="${i}" ${S.money<block?'disabled':''} data-cost="${block}">Buy 5% · ${money(block)}</button><button class="btn sm" data-act="sellStake" data-id="${i}" ${stake<=0?'disabled':''}>Sell 5% · ${money(sellB)}</button>
       ${stake>=0.51?`<button class="btn pri sm" data-act="takeover" data-id="${i}" ${S.money<rest?'disabled':''} data-cost="${rest}">${ui.confirm==='takeover'+i?'Tap again':'Take over · '+money(rest)}</button>`:''}</div></div>`; };
@@ -2176,6 +2240,7 @@ function companySheet(){
   const val=companyValue(), last=S.hist[S.hist.length-1]||freshMonth(), pct=clamp(val/goal()*100,0,100);
   const net=last.fares+(last.mail||0)+last.cargo+last.rent+last.sales+last.tenders+(last.invest||0)-(last.dividends||0)-last.run-last.upkeep-last.interest-last.build-last.vehicles;
   showSheet(`<h2>Company${closeBtn}</h2><div class="sub">${S.region?esc(S.region)+' · ':''}${S.vehicles.length} vehicles · ${S.lines.length} lines · ${S.props.length} businesses</div>
+  ${stageCard()}
   <div class="rows"><div class="row"><span>Company value</span><b>${money(val)}</b></div></div>
   <div class="goal"><i style="width:${pct}%"></i></div>
   <div class="sub" style="margin-top:4px">${pct.toFixed(1)}% of ${money(goal())} goal · ${DF().name}</div>
@@ -2190,7 +2255,7 @@ function companySheet(){
     ${last.dividends?`<div class="row"><span>Dividends paid to shareholders</span><b class="neg">${money(-last.dividends)}</b></div>`:''}
     <div class="row"><span>Tenders and sales</span><b class="${last.tenders+last.sales>=0?'pos':'neg'}">${money(last.tenders+last.sales)}</b></div>
     <div class="row"><span>Running costs${S.fuelUntil>S.day?' (fuel spike)':''}</span><b class="neg">${money(-last.run)}</b></div>
-    <div class="row"><span>Upkeep: track, airports, tax</span><b class="neg">${money(-last.upkeep)}</b></div>
+    <div class="row"><span>Upkeep: track, airports, tax${stageN()>1?', overhead':''}</span><b class="neg">${money(-last.upkeep)}</b></div>
     <div class="row"><span>Loan interest</span><b class="neg">${money(-last.interest)}</b></div>
     <div class="row"><span>Construction and purchases</span><b class="neg">${money(-(last.build+last.vehicles))}</b></div>
     <div class="row"><span>Net change</span>${pl(net)}</div>
@@ -2306,7 +2371,7 @@ function mapSheet(err){
     <p>Type any real place. Claude maps it and it opens as a new region.</p>${err?`<p class="neg">${esc(err)}</p>`:''}
     <label class="sub" for="place">Where?</label><input id="place" class="field" type="text" maxlength="80" placeholder="e.g. Thailand, Hong Kong" autocomplete="off" value="${esc(ui.lastPlace||'')}">
     <div class="btns"><button class="btn pri" data-act="realMap">Map this place</button><button class="btn" data-act="regions">Back</button></div>`); return; }
-  showSheet(`<h2>New map${closeBtn}</h2><div class="sub">Starting a map replaces your current company</div>
+  showSheet(`<h2>${ui.carry?`Stage ${ui.carry.stage}: pick your map`:'New map'}${closeBtn}</h2><div class="sub">${ui.carry?`You start ${STAGES[ui.carry.stage].name} with ${money(ui.carry.money)} · pick any map below (scenarios start a normal Stage 1 game)`:'Starting a map replaces your current company'}</div>
   <p>${can?'Type any real place, like a country, region, island or city. Claude finds its real towns, industries, attractions, main roads, coastline and mountains.':'Real places need Claude, which is not available in this view. You can still play a random map.'}</p>
   ${err?`<p class="neg">${esc(err)}</p>`:''}
   ${can?`<label class="sub" for="place">Where?</label>
@@ -2381,6 +2446,11 @@ function whatWentWrong(){
 }
 function overSheet(){
   const why=whatWentWrong();
+  if(S.ousted){ const B=S.board||{}; showSheet(`<h2>The board voted you out</h2><div class="sub">${esc(S.region||'Random map')} · Stage ${stageN()} · ${START_YEAR} – ${dateStr(S.day)} · lasted ${playedFor()}</div>
+  ${statsGrid(true)}${careerChart()}
+  <p>You met ${B.met||0} board goal${B.met===1?'':'s'} and missed ${B.missed||0}. Confidence fell to zero, so the directors replaced you.</p>
+  <p class="note">Next time keep an eye on the board goal in Company, and grow steadily: overhead and strikes eat into big companies.</p>
+  <div class="btns"><button class="btn pri" data-act="newgame">Start again</button><button class="btn" data-act="backup">Restore a backup</button></div>`); return; }
   showSheet(`<h2>The bank closed your company</h2><div class="sub">${S.region?esc(S.region):'Random map'} · ${START_YEAR} – ${dateStr(S.day)} · lasted ${playedFor()}</div>
   ${statsGrid(true)}
   ${careerChart()}
@@ -2466,6 +2536,12 @@ $('card').addEventListener('click', e=>{
     addModel(){ const l=lineById(id); if(!l) return; const m=b.dataset.model; const v=buyVehicle({mode:l.mode,stops:l.stops}, m, false);
       if(v){ toast(`${MODELS[m].name} added to line ${l.id}.`,'good'); save(); refreshSheet(); } else toast('Not enough cash.','bad'); },
     addBest(){ const l=lineById(id); if(!l) return; b.dataset.model=bestModel(l.mode,lineKinds(l.stops)[0]||'pass'); A.addModel(); },
+    consolidate(){ const l=lineById(id); if(!l) return; const vs=lineVehicles(l); if(vs.length<2) return;
+      const v=vs.slice().sort((x,y)=>vCars(x)-vCars(y)||x.bought-y.bought)[0], need=Math.ceil(vCap(v)/CAR.seats), rest=vs.filter(x=>x!==v); let added=0, cost=0; const c=carPrice();
+      for(let k=0;k<need;k++){ const t=rest.filter(x=>vCars(x)<CAR.max).sort((a,b)=>vCars(a)-vCars(b))[0]; if(!t) break; t.cars=(t.cars||0)+1; t.paid+=c; cost+=c; added++; }
+      if(!added){ toast('All trains on this line are already full length.'); return; }
+      const val=sellVehicle(v); S.money-=cost; S.m.vehicles+=cost; save();
+      toast(`Sold a ${MODELS[v.model].name} for ${money(val)} and added ${added} carriage${added>1?'s':''} to the other trains.`,'good'); refreshSheet(); },
     removeOne(){ const l=lineById(id); if(!l) return; const vs=lineVehicles(l).sort((x,y)=>x.bought-y.bought), v=vs[0]; if(!v) return;
       const val=sellVehicle(v); toast(`Sold a ${MODELS[v.model].name} for ${money(val)}${vs.length===1?'. Line closed.':'.'}`); save(); refreshSheet(); },
     closeLine(){ const l=lineById(id); if(!l) return;
@@ -2525,7 +2601,7 @@ $('card').addEventListener('click', e=>{
       toast(`${name} construction started, ready ${dateStr(S.day+pl.days)}.`,'good'); setTool('inspect'); },
     buildHub(){ const t=P(id), c=hubCost(); if(!t.airport||t.hub||t.pop<6000||S.money<c||(S.projects||[]).some(x=>x.kind==='hub'&&x.town===id)) return; S.money-=c; S.m.build+=c; startProject({kind:'hub',town:id,done:S.day+buildDays('hub'),cost:c}); save(); toast(`Hub airport upgrade started in ${t.name}.`,'good'); refreshSheet(); },
     startScenario(){ const sc=SCENARIOS.find(x=>x.id===b.dataset.k); if(!sc) return; ui.newDiff=sc.diff; let h=0; for(const ch of sc.id) h=(h*31+ch.charCodeAt(0))|0;
-      if(sc.map==='random') newGame(h); else newGame(h, geoWorld(PRESETS[sc.map].geo,h));
+      ui.carry=null; if(sc.map==='random') newGame(h); else newGame(h, geoWorld(PRESETS[sc.map].geo,h));
       S.scenario={id:sc.id, done:false}; S.seenIntro=true; save(); setTool('inspect'); centerMap(); setSpeed(1); updateDots(); updateRegionBtn(); ui.sel={kind:'scenario'}; scenarioSheet(); },
     showScenario(){ ui.sel={kind:'scenario'}; scenarioSheet(); },
     copyScore(){ const L=loadLegacy(); L.name=(($('myname')?.value||'').trim().slice(0,20))||'Tycoon'; saveLegacy(L);
@@ -2587,10 +2663,19 @@ $('card').addEventListener('click', e=>{
       const res=replaceMany(list); save(); toast(res.n?`Replaced ${res.n} of ${list.length} vehicles for ${money(res.spent)}.${res.n<list.length?' Stopped to keep a cash reserve.':''}`:'Not enough spare cash to replace any.', res.n?'good':'bad'); fleetSheet(); },
     sellCo(){ if(S.over||S.sold){ if(S.sold){ ui.soldInfo=S.sold; ui.sel={kind:'sold'}; soldSheet(S.sold); } return; } setTool('inspect'); markTool('company'); ui.confirm=null; ui.sel={kind:'sell'}; sellSheet(); },
     hall(){ ui.sel={kind:'hall'}; hallSheet(); },
+    stageUp(){ if(!S.stageReady||!STAGES[stageN()+1]||S.over) return; if(ui.confirm!=='stageUp'){ ui.confirm='stageUp'; companySheet(); return; } ui.confirm=null;
+      S.stage=stageN()+1; S.stageReady=false; startBoard(); toast(`Welcome to Stage ${S.stage}: ${SG().name}. The board wants: ${boardGoalText(S.board.goal)}.`,'good'); news(`Moved up to Stage ${S.stage}: ${SG().name}.`); computeAll(); save(); companySheet(); },
+    cashOut(){ if(!S.stageReady||S.over) return; ui.saleMode='carry'; ui.confirm=null; ui.sel={kind:'sell'}; sellSheet(); },
+    saleMode(){ ui.saleMode=b.dataset.v; ui.confirm=null; sellSheet(); },
+    startCarry(){ const h=S.sold; if(!h||!h.carry) return; ui.carry={ stage:h.carry.stage, money:h.sale, diff:h.diff }; ui.newDiff=h.diff; ui.sel={kind:'map'}; mapSheet(); },
+    sellSub(){ const rv=S.rivals[id]; if(!rv||!rv.owned) return; if(ui.confirm!=='sellSub'+id){ ui.confirm='sellSub'+id; investSheet(); return; } ui.confirm=null;
+      const pr=subPrice(rv); S.money+=pr; S.m.sales+=pr; rv.owned=false; rv.stake=0; rv.divLast=0; const rr=rng((S.day|0)+id*31); rivalExpand(rr, rv); rivalExpand(rr, rv);
+      toast(`Sold ${rv.name} for ${money(pr)}. Its new owners will compete with you again.`,'good'); news(`Sold ${rv.name} for ${money(pr)}.`); save(); investSheet(); },
     newBids(){ getBids(true); sellSheet(); },
     acceptBid(){ if(S.over||S.sold) return; const i=+b.dataset.i; if(ui.confirm!=='bid'+i){ ui.confirm='bid'+i; sellSheet(); return; } ui.confirm=null;
       const x=S.bids.list[i]; if(!x) return; ensureStats();
-      const h={ cid:S.companyId, diff:S.diff||'normal', regions:allRegions().map(o=>o.region||'Random map').join(' + '), from:START_YEAR, to:year(), peak:Math.max(S.stats.peakValue||0,companyValue()), sale:Math.round(x.offer*((S.ipo&&S.ipo.floated)?S.ipo.owned:1)), buyer:x.name, at:Date.now() };
+      const carry = S.stageReady && ui.saleMode==='carry' && STAGES[stageN()+1] ? { stage:stageN()+1 } : null;
+      const h={ carry, stage:stageN(), cid:S.companyId, diff:S.diff||'normal', regions:allRegions().map(o=>o.region||'Random map').join(' + '), from:START_YEAR, to:year(), peak:Math.max(S.stats.peakValue||0,companyValue()), sale:Math.round(x.offer*((S.ipo&&S.ipo.floated)?S.ipo.owned:1)), buyer:x.name, at:Date.now() };
       const L=loadLegacy(); if(!L.hall.some(e=>e.cid&&e.cid===h.cid)) L.hall.push(h); saveLegacy(normLegacy(L));
       S.over=true; S.sold=h; setSpeed(0); ui.soldInfo=h; save(); ui.sel={kind:'sold'}; soldSheet(h); },
     invest(){ setTool('inspect'); ui.confirm=null; ui.sel={kind:'invest'}; investSheet(); },
@@ -2851,6 +2936,8 @@ function sellSheet(){
   showSheet(`<h2>Sell the company${closeBtn}</h2><div class="sub">Value ${money(companyValue())} · profit last 12 months ${signed(prof)}</div>
   ${S.ipo&&S.ipo.floated?`<p class="warnc">Your company is listed and you own ${Math.round(S.ipo.owned*100)}%, so you receive ${Math.round(S.ipo.owned*100)}% of any sale.</p>`:''}
   <p>Buyers bid on your whole company: every region, line, vehicle and business. Strong profits and growth raise the offers; losses lower them.</p>
+  ${S.stageReady&&STAGES[stageN()+1]?`<h3>After the sale</h3><div class="btns"><button class="btn ${ui.saleMode!=='carry'?'pri':''}" data-act="saleMode" data-v="retire">Retire · new Stage 1 company</button><button class="btn ${ui.saleMode==='carry'?'pri':''}" data-act="saleMode" data-v="carry">Cash out into Stage ${stageN()+1}</button></div>
+  <p class="note">${ui.saleMode==='carry'?`You start Stage ${stageN()+1} on a fresh map with the sale money as your cash. Everything there costs ${STAGES[stageN()+1].cost}× more.`:'You start over at Stage 1 with the usual founder money.'} Either way your reputation rises.</p>`:''}
   <div class="rows">${B.list.map((x,i)=>`<div class="row"><span style="color:var(--ink)">${esc(x.name)}<small class="m">${Math.round(x.offer/Math.max(B.value,1)*100)}% of value when offered</small></span><button class="btn ${i?'':'pri'} sm" data-act="acceptBid" data-i="${i}">${conf('bid'+i)?'Tap again to sell':money(x.offer)}</button></div>`).join('')}</div>
   <div class="btns"><button class="btn" data-act="newBids" ${wait?'disabled':''}>${wait?`New bids in ${wait} month${wait>1?'s':''}`:'Invite new bids'}</button><button class="btn" data-act="hall">Hall of fame</button></div>
   <p class="note">Selling ends this company. Your run goes into the Hall of Fame and your founder reputation rises to level ${repLevel()+1}: your next company starts with ${money(80000*(1+0.5*Math.min(10,repLevel()+1)))} and loans at ${(Math.max(0.04,0.08-0.005*Math.min(10,repLevel()+1))*100).toFixed(1)}%.</p>`);
@@ -2883,8 +2970,8 @@ function soldSheet(h){
   showSheet(`<h2>Sold to ${esc(h.buyer)}</h2><div class="sub">${esc(h.regions)} · ${h.from}–${h.to}</div>
   <div class="stats"><div class="stat wide"><span>Sale price</span><b>${money(h.sale)}</b><small>peak value ${money(h.peak)}</small></div></div>
   ${statsGrid(true)}
-  <p class="pos" style="font-weight:600">Founder reputation is now level ${repLevel()}. Your next company starts with ${money(80000*(1+0.5*repLevel()))} and loans at ${(loanRate()*100).toFixed(1)}%.</p>
-  <div class="btns"><button class="btn pri" data-act="newgame">Start a new company</button><button class="btn" data-act="hall">Hall of fame</button></div>`);
+  <p class="pos" style="font-weight:600">Founder reputation is now level ${repLevel()}. ${h.carry?`You take ${money(h.sale)} into Stage ${h.carry.stage}: ${STAGES[h.carry.stage].name}.`:`Your next company starts with ${money(80000*(1+0.5*repLevel()))} and loans at ${(loanRate()*100).toFixed(1)}%.`}</p>
+  <div class="btns">${h.carry&&S.sold===h?`<button class="btn pri" data-act="startCarry">Start Stage ${h.carry.stage} with ${money(h.sale)}</button>`:`<button class="btn pri" data-act="newgame">Start a new company</button>`}<button class="btn" data-act="hall">Hall of fame</button></div>`);
 }
 function backupSheet(){
   const last=S.lastBackup?new Date(S.lastBackup).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'never';
