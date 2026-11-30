@@ -308,8 +308,8 @@ const lineById = id => S.lines.find(l=>l.id===id);
 const dist = (a,b) => Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const eDist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
 const isPax = p => p.kind!=='industry';
-const popO = p => p.kind==='attraction' ? p.draw*0.5 : p.kind==='industry' ? 0 : p.pop;
-const popD = p => p.kind==='attraction' ? p.draw : p.kind==='industry' ? 0 : p.pop;
+const popO = p => p.kind==='attraction' ? p.draw*0.5 : p.kind==='industry' ? 0 : p.pop*zoneOf(p).o;
+const popD = p => p.kind==='attraction' ? p.draw : p.kind==='industry' ? 0 : p.pop*zoneOf(p).d*(p._db||1);
 const sizeOf = p => p.kind==='attraction' ? p.draw : p.kind==='industry' ? 1000 : p.pop;
 const roadPass = i => roads[i]===1 || placeTile[i]>=0;
 const railPass = i => rails[i]>0 || placeTile[i]>=0;
@@ -380,6 +380,7 @@ function propRent(b){
   r *= p.kind==='industry' ? (0.5 + (p.shipShare||0)) : (0.4 + p.rating);
   if(pt.visitors) r *= visitF(p);
   if(pt.seasonal) r *= season();
+  r *= (zoneOf(p).rent&&zoneOf(p).rent[b.type])||1;
   return r;
 }
 const propUpkeep = b => b.paid * UPKEEP;
@@ -397,8 +398,47 @@ function buildHarbour(){ harbour=new Uint8Array(W*H); for(const p of S.towns) if
 const airportCost = () => Math.round(AIRPORT_COST*S.infl*DF().cost);
 const airportValue = () => S.towns.filter(t=>t.airport).length * AIRPORT_COST * 0.5 * S.infl;
 const MAX_PLOTS = 3;
+const ZONES = {
+  mixed:   { name:'Mixed',    o:1,   d:1,    g:0,      desc:'Balanced. No bonuses or drawbacks.' },
+  homes:   { name:'Homes',    o:1.2, d:0.85, g:0.004,  desc:'Grows faster and sends out 20% more riders, but draws fewer visitors.' },
+  offices: { name:'Offices',  o:0.9, d:1.35, g:0.001,  rent:{tower:1.4,shops:1.2}, dev:'offices', desc:'Commuters pour in: 35% more people want to travel here. Office and shop rents rise.' },
+  industry:{ name:'Industry', o:0.9, d:0.9,  g:-0.002, desc:'Freight delivered here pays 40% more and makes the town grow. Fewer passengers.' },
+  tourism: { name:'Tourism',  o:0.9, d:1.25, g:0.001,  rent:{hotel:1.4,resort:1.4,themepark:1.4}, dev:'hotel', desc:'Visitors come from far away: 25% more trips here. Hotel, resort and theme park rents rise.' },
+};
+ZONES.homes.dev='apartments';
+const zoneOf = p => ZONES[p.zone||'mixed']||ZONES.mixed;
+const TIERS = [ {name:'Village',min:0,plots:2}, {name:'Town',min:1000,plots:3}, {name:'City',min:5000,plots:4}, {name:'Metropolis',min:15000,plots:5} ];
+const isSettlement = p => p.kind==='town'||p.kind==='village';
+const tierOf = p => !isSettlement(p) ? -1 : p.pop>=15000?3 : p.pop>=5000?2 : p.pop>=1000?1 : 0;
+const plotsOf = p => tierOf(p)<0 ? 2 : TIERS[tierOf(p)].plots;
+const appr = p => p.approval==null ? 60 : p.approval;
+const apprWord = p => appr(p)>=75?'Supportive':appr(p)<=30?'Hostile':'Neutral';
+const apprMul = p => appr(p)>=75 ? 0.85 : appr(p)<=30 ? 1.25 : 1;
+const zoneCost = t => Math.round(30000*S.infl*DF().cost*Math.sqrt(Math.max(sizeOf(t),500)/1000)*apprMul(t));
+const DEVS = {
+  apartments:{ name:'Apartments',     cost:120000,  rent:0.012, minTier:0, days:90,  pop:0.03, desc:'adds 3% to the population' },
+  offices:   { name:'Office block',   cost:300000,  rent:0.014, minTier:1, days:150, desc:'commuter demand +10%' },
+  hotel:     { name:'Station hotel',  cost:250000,  rent:0.013, minTier:1, days:120, desc:'visitor demand +10%' },
+  mall:      { name:'Station mall',   cost:600000,  rent:0.013, minTier:2, days:180, desc:'big rents in a busy city' },
+  skyscraper:{ name:'Skyscraper',     cost:2500000, rent:0.016, minTier:3, days:360, desc:'the biggest rents of all' },
+};
+const devCost = (k,t) => Math.round(DEVS[k].cost*S.infl*DF().cost*Math.sqrt(Math.max(sizeOf(t),500)/2000)*apprMul(t));
+const transitF = t => 1 + 0.35*Math.min(6,t.linesHere||0) + 0.25*stLv(t) + (t.airport?0.3:0);
+const devRent = (pl,t) => { const d=pl.dev; if(!d||S.day<d.ready) return 0; return d.cost*DEVS[d.type].rent*transitF(t)*(0.6+0.6*(t.rating||0))*(zoneOf(t).dev===d.type?1.3:1); };
+const plotValue = (pl,t) => landPrice(t) + (pl.dev ? Math.round(pl.dev.cost*0.9*(S.day<pl.dev.ready?1:(0.8+0.1*transitF(t)))) : 0);
+const REQS = {
+  park:    { name:'Park',     base:60000,   appr:10, pop:0.01, minTier:0 },
+  library: { name:'Library',  base:90000,   appr:10, pop:0.01, minTier:0 },
+  school:  { name:'School',   base:150000,  appr:15, pop:0.02, minTier:0 },
+  hospital:{ name:'Hospital', base:400000,  appr:20, pop:0.03, minTier:1 },
+  stadium: { name:'Stadium',  base:1200000, appr:20, pop:0.02, minTier:2, desc:'visitor demand +10% for good' },
+};
+const reqCost = q => { const t=P(q.town); return Math.round(REQS[q.type].base*S.infl*DF().cost*Math.max(0.5,Math.sqrt((t?t.pop:1000)/2000))); };
+function devBoost(p){ let o=1, d=1; if(p.built&&p.built.includes('stadium')) d*=1.1; if(tierOf(p)===3) d*=1.15;
+  for(const pl of (S.land||[])) if(pl.town===p.id&&pl.dev&&S.day>=pl.dev.ready){ if(pl.dev.type==='offices') d*=1.1; if(pl.dev.type==='hotel') d*=1.1; }
+  return {o,d}; }
 const landPrice = t => Math.round(15000*S.infl*Math.pow(Math.max(sizeOf(t),200)/1000,0.9)*(1+0.6*(t.linesHere||0)+0.3*(t.station||0)+(t.airport?0.5:0)+(t.port?0.3:0)));
-const landValueOf = o => (o.land||[]).reduce((s2,pl)=>s2+(o.towns[pl.town]?landPrice(o.towns[pl.town]):0),0);
+const landValueOf = o => (o.land||[]).reduce((s2,pl)=>s2+(o.towns[pl.town]?plotValue(pl,o.towns[pl.town]):0),0);
 const subPrice = rv => Math.round(rv.value*(0.85+0.25*clamp((sentiment()+0.3)/0.9,0,1)));
 const RIVAL_NAMES=['Meridian Transit','Coastline Express','Summit Rail','Redline Coaches','Orbit Lines','Keystone Transport','Bluewater Group','Northstar Mobility'];
 const RIVAL_COUNT={relaxed:1, normal:2, hard:3, tycoon:4};
@@ -634,7 +674,7 @@ function newGame(seed, world){
   S = { v:3, seed, day:0, money:80000, loan:0, terrain:ter, roads:new Array(W*H).fill(0), rails:new Array(W*H).fill(0), planned:new Array(W*H).fill(0),
         towns:places, lines:[], vehicles:[], props:[], nextLine:1, nextVeh:1, nextTender:1, hist:[], m:freshMonth(), yearFares:0,
         infl:1, fareInfl:1, fuelUntil:0, tourismUntil:0, events:[], news:[], tenders:[], rival:undefined,
-        debtMonths:0, over:false, won:false, seenIntro:false, region, stats:freshStats(), others:[], intl:[], perf:{rev:0,last:0}, nextIntl:1, projects:[], nextProj:1, land:[], tunnels:[] };
+        debtMonths:0, over:false, won:false, seenIntro:false, region, stats:freshStats(), others:[], intl:[], perf:{rev:0,last:0}, nextIntl:1, projects:[], nextProj:1, land:[], tunnels:[], requests:[] };
   S.diff=ui.newDiff||S.diff||'normal'; S.legacy=loadLegacy(); S.money=Math.round(DF().start*(1+0.5*repLevel()));
   const carry=ui.carry; ui.carry=null;
   if(carry){ S.stage=carry.stage; S.diff=carry.diff||S.diff; S.money=Math.round(carry.money); S.carried=Math.round(carry.money); S.seenIntro=true;
@@ -672,7 +712,7 @@ let saveDirty=false, lastSave=0;
 function requestSave(){ saveDirty=true; }
 function save(){ saveDirty=false; lastSave=performance.now(); if(S) S.savedAt=Date.now(); try{ localStorage.setItem(SAVE_KEY, serialize()); }catch(e){} }
 function loadGame(raw){
-  try{ const d=JSON.parse(raw); if(!d||d.v!==3||!Array.isArray(d.towns)) return false; S=d; S.legacy=loadLegacy(); saveLegacy(S.legacy); if(!S.companyId) S.companyId=(S.sold?'sold-':'')+Date.now().toString(36)+Math.random().toString(36).slice(2,8); S.others=S.others||[]; S.intl=S.intl||[]; S.perf=S.perf||{rev:0,last:0}; S.nextIntl=S.nextIntl||1; S.projects=S.projects||[]; S.nextProj=S.nextProj||1; S.land=S.land||[]; S.tunnels=S.tunnels||[]; hydrate(); renderStatic(); return true; }
+  try{ const d=JSON.parse(raw); if(!d||d.v!==3||!Array.isArray(d.towns)) return false; S=d; S.legacy=loadLegacy(); saveLegacy(S.legacy); if(!S.companyId) S.companyId=(S.sold?'sold-':'')+Date.now().toString(36)+Math.random().toString(36).slice(2,8); S.others=S.others||[]; S.intl=S.intl||[]; S.perf=S.perf||{rev:0,last:0}; S.nextIntl=S.nextIntl||1; S.projects=S.projects||[]; S.nextProj=S.nextProj||1; S.land=S.land||[]; S.tunnels=S.tunnels||[]; S.requests=S.requests||[]; hydrate(); renderStatic(); return true; }
   catch(e){ return false; }
 }
 
@@ -852,7 +892,7 @@ function arrive(v, k){
       rev+=c.n*fare(l.mode,from,at)*l.fareMult*xf; at.arrivals+=c.n; if(S.stats) S.stats.pax+=c.n;
       if(c.final!==at.id){ at.waiting[c.final]=(at.waiting[c.final]||0)+c.n; at.transfers+=c.n; }
     } else {
-      rev+=c.n*cargoFare(from,at,c.good)*l.fareMult; if(S.stats) S.stats.cargo+=c.n;
+      rev+=c.n*cargoFare(from,at,c.good)*l.fareMult*(at.zone==='industry'?1.4:1); if(S.stats) S.stats.cargo+=c.n;
       if(at.kind==='industry'&&at.type==='factory'&&c.good==='ore') at.oreMonth+=c.n;
       if(at.kind!=='industry') at.supplied+=c.n;
     }
@@ -1119,12 +1159,12 @@ function stepRegion(dt){
     if((v.dir>0&&v.pos>=target)||(v.dir<0&&v.pos<=target)){ v.pos=target; arrive(v, v.next); }
   }
 }
-const RKEYS=['terrain','towns','lines','vehicles','props','tenders','rival','rivals','events','region','seed','perf','projects','land','tunnels'];
+const RKEYS=['terrain','towns','lines','vehicles','props','tenders','rival','rivals','events','region','seed','perf','projects','land','tunnels','requests'];
 function stashActive(){ const o={}; for(const k of RKEYS) o[k]=S[k]; o.roads=roads; o.rails=rails; o.planned=planned;
   o._rt={placeTile,linePaths,overlay,laneOff,routes,fRoutes,rates,lineCount,harbour,mailRates}; return o; }
 function activate(o){
   for(const k of RKEYS) S[k]=o[k];
-  S.perf=S.perf||{rev:0,last:0}; S.events=S.events||[]; S.projects=S.projects||[]; S.land=S.land||[]; S.tunnels=S.tunnels||[]; S.tenders=S.tenders||[]; ensureRivals();
+  S.perf=S.perf||{rev:0,last:0}; S.events=S.events||[]; S.projects=S.projects||[]; S.land=S.land||[]; S.tunnels=S.tunnels||[]; S.requests=S.requests||[]; S.tenders=S.tenders||[]; ensureRivals();
   if(o._rt){ terrain=S.terrain; roads=o.roads; rails=o.rails; planned=o.planned; ({placeTile,linePaths,overlay,laneOff,routes,fRoutes,rates,lineCount,harbour,mailRates}=o._rt); if(!mailRates) mailRates=new Map(); if(!harbour) buildHarbour(); netVer++; }
   else { S.roads=o.roads; S.rails=o.rails; S.planned=o.planned||new Array(W*H).fill(0); hydrate(); }
 }
@@ -1174,9 +1214,11 @@ function regionMonth(isActive){
     if(p.kind==='attraction'){ p.boarded=0; p.lost=0; p.transfers=0; continue; }
     let g = !served ? 0.001 : p.rating>=0.45 ? Math.min(0.025,(p.rating-0.45)*0.05) : p.rating<0.3 ? -0.004 : 0;
     if(p.supplied > p.pop*0.02) g+=0.004;
+    if(served){ g+=zoneOf(p).g; if(appr(p)>=75) g+=0.002; } if(p.zone==='industry'&&p.supplied>p.pop*0.02) g+=0.004;
     if(p.founded){ if(served && p.pop<8000) g+=0.015; const inc=p.pop*4*S.infl; p.devLast=inc; rentTotal+=inc; S.m.rent+=inc; }
     p.growth=g; p.pop=clamp(Math.round(p.pop*(1+g)),100,30000); p.boarded=0; p.lost=0; p.transfers=0; p.supplied=0;
   }
+  townDevMonth(isActive, r);
   S.money += rentTotal - regionCost; if(S.stats) S.stats.income+=rentTotal;
   S.perf=S.perf||{rev:0,last:0}; S.perf.last=S.perf.rev+rentTotal-regionCost; S.perf.rev=0;
   for(const v of S.vehicles){
@@ -1222,6 +1264,42 @@ function globalMonth(){
   checkAchievements(); checkScenario();
   requestSave(); updateDots(); updateRegionBtn();
   if(ui.sel && ui.sel.kind!=='veh' && ui.sel.kind!=='scenario') refreshSheet();
+}
+
+// ---------- town development ----------
+function townDevMonth(isActive, r){
+  S.requests=S.requests||[];
+  for(const t of S.towns){ if(!isSettlement(t)) continue;
+    const served=(t.linesHere||0)>0, target=served?25+70*(t.rating||0):40, was=appr(t);
+    t.approval=clamp(was+(target-was)*0.08,0,100);
+    if(isActive&&was>30&&t.approval<=30) toast(`${t.name} has turned against you (approval ${Math.round(t.approval)}%). It now charges a transit tax.`,'bad');
+    if(isActive&&was<75&&t.approval>=75) toast(`${t.name} loves your service: building there is 15% cheaper.`,'good');
+    if(t.approval<=30&&served){ const tax=t.linesHere*1500*S.infl; S.money-=tax; S.m.upkeep+=tax; t.taxLast=tax; } else t.taxLast=0;
+    const tr=tierOf(t); if(t.tier==null) t.tier=tr; else if(tr>t.tier){ t.tier=tr; if(isActive){ toast(`${t.name} has grown into a ${TIERS[tr].name.toLowerCase()}!`,'good'); news(`${t.name} became a ${TIERS[tr].name.toLowerCase()}.`); } } else if(tr<t.tier) t.tier=tr;
+    t._db=devBoost(t).d; }
+  for(const pl of S.land||[]){ const t=P(pl.town); if(!t||!pl.dev) continue;
+    if(!pl.dev.open && S.day>=pl.dev.ready){ pl.dev.open=true; const D=DEVS[pl.dev.type]; if(D.pop) t.pop=Math.round(t.pop*(1+D.pop)); if(isActive){ toast(`${D.name} in ${t.name} is open.`,'good'); sfx('build'); } news(`${D.name} opened in ${t.name}.`); }
+    const rent=devRent(pl,t); pl.dev.rentLast=rent; if(rent>0){ S.money+=rent; S.m.rent+=rent; if(S.stats) S.stats.income+=rent; } }
+  for(const q of S.requests.filter(q=>S.day>q.until)){ const t=P(q.town); if(t){ t.approval=clamp(appr(t)-10,0,100); if(isActive) toast(`${t.name} gave up waiting for a ${REQS[q.type].name.toLowerCase()}. Approval down.`,'bad'); } }
+  S.requests=S.requests.filter(q=>S.day<=q.until);
+  if(S.requests.length<3 && r()<0.3){ const cand=S.towns.filter(t=>isSettlement(t)&&(t.linesHere||0)>0&&t.pop>=500&&!S.requests.some(q=>q.town===t.id));
+    if(cand.length){ const t=cand[Math.floor(r()*cand.length)], types=Object.keys(REQS).filter(k=>REQS[k].minTier<=tierOf(t)&&!(t.built||[]).includes(k));
+      if(types.length){ const k=types[Math.floor(r()*types.length)]; S.requests.push({ id:(S.nextReq=(S.nextReq||0)+1), town:t.id, type:k, until:S.day+360 });
+        if(isActive){ toast(`${t.name} asks you to fund a ${REQS[k].name.toLowerCase()}.`); updateDots(); } } } }
+}
+function townDevSection(p){
+  if(!isSettlement(p)) return '';
+  const tr=tierOf(p), nx=TIERS[tr+1], z=p.zone||'mixed', wait=(p.zoneAt||-1e9)+360-S.day, a=appr(p), ac=a>=75?'pos':a<=30?'neg':'warnc';
+  const req=(S.requests||[]).filter(q=>q.town===p.id);
+  return `<h3>Town development</h3>
+  <div class="rows"><div class="row"><span>Size</span><b>${TIERS[tr].name}${nx?` <small class="m" style="display:inline">· ${TIERS[tr+1].name} at ${nx.min.toLocaleString('en-US')}</small>`:''}</b></div>
+  <div class="row"><span>Approval of your company</span><b class="${ac}">${Math.round(a)}% · ${apprWord(p)}</b></div></div>
+  <p class="note">${a>=75?'Supportive: zoning and buildings here cost 15% less, and it grows faster.':a<=30?`Hostile: buildings here cost 25% more, you can't develop or rezone, and it charges a transit tax${p.taxLast?` (${money(p.taxLast)} last month)`:''}.`:'Approval follows your service rating. Fund town requests to win it faster.'}</p>
+  ${req.map(q=>{ const c=reqCost(q), R=REQS[q.type]; return `<div class="lc"><div class="main"><span class="rt">Request: fund a ${R.name.toLowerCase()}</span><small class="m">Approval +${R.appr}, population +${Math.round(R.pop*100)}%${R.desc?', '+R.desc:''} · expires ${dateStr(q.until)}</small></div><div class="side"><button class="btn pri sm" data-act="fundReq" data-id="${q.id}" ${S.money<c?'disabled':''} data-cost="${c}">${money(c)}</button></div></div>`; }).join('')}
+  ${(p.built||[]).length?`<p class="note">Built here: ${p.built.map(k=>REQS[k].name).join(', ')}.</p>`:''}
+  <h3>Zoning · ${zoneOf(p).name}</h3>
+  <div class="btns" style="flex-wrap:wrap">${Object.entries(ZONES).map(([k,Z])=>`<button class="btn sm ${z===k?'pri':''}" data-act="setZone" data-id="${p.id}" data-k="${k}" ${z===k||wait>0||a<=30?'disabled':''}>${Z.name}</button>`).join('')}</div>
+  <p class="note">${esc(zoneOf(p).desc)} ${wait>0?`You can rezone again in ${Math.ceil(wait/30)} month${Math.ceil(wait/30)>1?'s':''}.`:`Rezoning costs ${money(zoneCost(p))} and annoys residents a little (approval −5).`}</p>`;
 }
 
 // ---------- stages and the board of directors ----------
@@ -1275,7 +1353,7 @@ function openRegion(world, seed){
   if(S.money<REGION_COST) return false;
   S.money-=REGION_COST; S.m.build+=REGION_COST;
   S.others.push(stashActive());
-  S.terrain=world.ter; S.towns=world.places; S.lines=[]; S.vehicles=[]; S.props=[]; S.tenders=[]; S.events=[]; S.perf={rev:0,last:0}; S.projects=[]; S.land=[]; S.tunnels=[];
+  S.terrain=world.ter; S.towns=world.places; S.lines=[]; S.vehicles=[]; S.props=[]; S.tenders=[]; S.events=[]; S.perf={rev:0,last:0}; S.projects=[]; S.land=[]; S.tunnels=[]; S.requests=[];
   initRivals(20*SG().cost); if(stageN()>1) for(const t of S.towns) if(t.kind==='town'||t.kind==='village') t.pop=Math.round(t.pop*SG().pop);
   S.region=uniqueRegionName(world.region||'Random region'); S.seed=seed;
   S.roads=new Array(W*H).fill(0); S.rails=new Array(W*H).fill(0); S.planned=new Array(W*H).fill(0);
@@ -1693,7 +1771,7 @@ function hud(){
   if(m!==lastCash){ lastCash=m; $('cash').textContent=money(m); $('cash').classList.toggle('neg',m<0); }
   const d=dateStr(S.day); if(d!==lastDate){ lastDate=d; $('date').textContent=d; }
 }
-function updateDots(){ const n=S.tenders.filter(t=>t.state==='open'&&t.myBid==null).length; $('tdot').textContent=n; $('tdot').hidden=!n;
+function updateDots(){ const n=S.tenders.filter(t=>t.state==='open'&&t.myBid==null).length+(S.requests||[]).length; $('tdot').textContent=n; $('tdot').hidden=!n;
   const w=S.vehicles.filter(v=>vAge(v)>MODELS[v.model].life).length; $('ldot').textContent=w; $('ldot').hidden=!w; }
 function setSpeed(s){ ui.speed=s; document.querySelectorAll('#speed button').forEach(b=>b.classList.toggle('on',+b.dataset.s===s)); }
 let actx=null, lastSfx=0;
@@ -1887,6 +1965,7 @@ function placeSheet(p){
   ${p.founded?`<p class="pos" style="font-weight:600">Founded by you in ${START_YEAR+Math.floor((p.foundedOn||0)/360)} · development income ${money(p.devLast||p.pop*4*S.infl)}/mo</p>`:''}
   <div class="rows"><div class="row"><span>Service rating</span><b class="${rc}">${Math.round(p.rating*100)}%</b></div>
   <div class="row"><span>Visitors last month</span><b>${Math.round(p.arrLast||0)}</b></div></div>
+  ${townDevSection(p)}
   <h3>Where people want to go</h3>
   ${wl.map(w=>`<div class="wish"><span>${esc(w.b.name)} <small class="m" style="display:inline">${w.rival?`<span class="chip bad">${esc(w.rival)}</span>`:w.r?(w.r.transfer?'<span class="chip info">with a change</span>':'<span class="chip ok">direct</span>'):'<span class="chip warn">not served</span>'}</small></span><b>${Math.round(w.share*100)}%</b><div class="bar2"><i style="width:${Math.round(w.share*100/Math.max(...wl.map(x=>x.share))*100)/100}%"></i></div></div>`).join('')}
   ${waitBreakdown(p)}
@@ -2147,14 +2226,19 @@ function airportSheet(t){
   <div class="btns"><button class="btn" data-act="cancel">Cancel</button></div>`);
 }
 function landSection(p){
-  const mine=(S.land||[]).map((pl,i)=>({pl,i})).filter(x=>x.pl.town===p.id), pr=landPrice(p);
-  return `<h3>Land · ${mine.length}/${MAX_PLOTS} plots</h3>
-  ${mine.map(({pl,i})=>{ const g=pr-pl.paid; return `<div class="row"><span style="color:var(--ink)">Plot bought ${dateStr(pl.bought)}<small class="m">paid ${money(pl.paid)} · worth ${money(pr)} · <span class="${g>=0?'pos':'neg'}">${signed(g)}</span></small></span><button class="btn warn sm" data-act="sellLand" data-id="${i}">Sell ${money(pr)}</button></div>`; }).join('')}
-  ${mine.length<MAX_PLOTS?`<div class="lc"><div class="main"><span class="rt">Buy a plot</span><small class="m">Value rises with population, lines, station upgrades, airports and ports. Buy before you connect a place, sell after.</small></div><div class="side"><button class="btn pri sm" data-act="buyLand" data-id="${p.id}" ${S.money<pr?'disabled':''} data-cost="${pr}">${money(pr)}</button></div></div>`:''}`;
+  const mine=(S.land||[]).map((pl,i)=>({pl,i})).filter(x=>x.pl.town===p.id), pr=landPrice(p), cap=plotsOf(p), tr=tierOf(p), hostile=appr(p)<=30;
+  const devBtns=(i)=>Object.entries(DEVS).filter(([k,D])=>D.minTier<=Math.max(0,tr)).map(([k,D])=>{ const c=devCost(k,p); return `<button class="btn sm" data-act="develop" data-id="${i}" data-k="${k}" ${hostile||S.money<c?'disabled':''} ${hostile?'':`data-cost="${c}"`}>${D.name} · ${money(c)}</button>`; }).join('');
+  return `<h3>Land and property · ${mine.length}/${cap} plots</h3>
+  ${mine.map(({pl,i})=>{ const v=plotValue(pl,p), d=pl.dev, D=d&&DEVS[d.type], paid=pl.paid+(d?d.cost:0), g=v-paid;
+    return `<div class="veh" style="grid-template-columns:1fr"><div class="nm">${d?esc(D.name):'Empty plot'}${d&&S.day<d.ready?' <span class="chip warn">building</span>':''}</div>
+    <div class="sp">${d?(S.day<d.ready?`ready ${dateStr(d.ready)} · `:`rent ${money(devRent(pl,p))}/mo · `):`bought ${dateStr(pl.bought)} · `}paid ${money(paid)} · worth ${money(v)} · <span class="${g>=0?'pos':'neg'}">${signed(g)}</span></div>
+    ${d?'':`<div class="btns" style="margin-top:6px;flex-wrap:wrap">${devBtns(i)}</div>`}
+    <div class="btns" style="margin-top:6px"><button class="btn warn sm" data-act="sellLand" data-id="${i}">${ui.confirm==='sellLand'+i&&d?'Tap again to sell':'Sell · '+money(v)}</button></div></div>`; }).join('')}
+  ${mine.length<cap?`<div class="lc"><div class="main"><span class="rt">Buy a plot</span><small class="m">Land value rises with population, lines, station upgrades, airports and ports. Build on it: rents grow with every line and station upgrade here.</small></div><div class="side"><button class="btn pri sm" data-act="buyLand" data-id="${p.id}" ${S.money<pr?'disabled':''} data-cost="${pr}">${money(pr)}</button></div></div>`:`<p class="note">Bigger places allow more plots: ${TIERS.map(x=>x.name+' '+x.plots).join(', ')}.</p>`}`;
 }
 function investSheet(){
   const ipo=S.ipo||{}, val=companyValue(), sp=sharePrice(), sent=sentiment();
-  const land=(S.land||[]).map((pl,i)=>{ const t=P(pl.town); if(!t) return ''; const v=landPrice(t), g=v-pl.paid; return `<button class="row" data-act="selTown" data-id="${t.id}"><span>${esc(t.name)}<small class="m">paid ${money(pl.paid)} · worth ${money(v)}</small></span><b class="${g>=0?'pos':'neg'}">${signed(g)}</b></button>`; }).join('');
+  const land=(S.land||[]).map((pl,i)=>{ const t=P(pl.town); if(!t) return ''; const v=plotValue(pl,t), paid=pl.paid+(pl.dev?pl.dev.cost:0), g=v-paid; return `<button class="row" data-act="selTown" data-id="${t.id}"><span>${esc(t.name)}${pl.dev?' · '+DEVS[pl.dev.type].name:''}<small class="m">paid ${money(paid)} · worth ${money(v)}${pl.dev&&pl.dev.rentLast?' · rent '+money(pl.dev.rentLast)+'/mo':''}</small></span><b class="${g>=0?'pos':'neg'}">${signed(g)}</b></button>`; }).join('');
   const chartP=()=>{ const h=(ipo.hist||[]); if(h.length<2) return ''; const vals=h.map(x=>x.p), mn=Math.min(...vals), mx=Math.max(...vals), Wc=300, Hc=80, px=i=>8+i*(Wc-16)/(h.length-1), py=v=>Hc-10-(v-mn)/((mx-mn)||1)*(Hc-20);
     return `<svg class="chart" viewBox="0 0 ${Wc} ${Hc}" role="img" aria-label="Share price"><path d="${vals.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ')}" fill="none" stroke="#1b2128" stroke-width="2"/><text x="8" y="10" font-size="10" fill="#6b7580" font-family="Barlow, sans-serif">$${mx.toFixed(2)}</text></svg>`; };
   const rivalCard=(rv,i)=>{ const stake=rv.stake||0, block=Math.round(rv.value*0.05*(1+stake)), sellB=Math.round(rv.value*0.05*0.95), rest=Math.round((1-stake)*rv.value*1.1);
@@ -2196,8 +2280,10 @@ function tendersSheet(){
   const open=S.tenders.filter(t=>t.state==='open'), won=S.tenders.filter(t=>t.state==='won'), past=S.tenders.filter(t=>['done','lost','failed','lapsed'].includes(t.state));
   const row=t=>{ const a=P(t.a), b=P(t.b); const st={open:t.myBid!=null?`Your bid ${Math.round(t.myBid*100)}% · decided ${dateStr(t.bidUntil)}`:`Bids close ${dateStr(t.bidUntil)}`, won:`Finish by ${dateStr(t.deadline)}`, done:'Completed', lost:`Won by ${esc(t.rivalName||'a rival')}`, failed:'Missed deadline', lapsed:'Lapsed, no winner'}[t.state];
     return `<button class="row" data-act="selTender" data-id="${t.id}"><span>${esc(a.name)} – ${esc(b.name)}${t.mode==='rail'?' <span class="chip info">rail</span>':''}<small class="m">${st}</small></span><b>${money(t.reward)}</b></button>`; };
-  showSheet(`<h2>Tenders${closeBtn}</h2><div class="sub">Councils pay for new links · ${RIVAL} bids too</div>
-  ${!activeRivals().length?`<p class="pos">You own every competitor in this region, so nobody bids against you, for now.</p>`:`<div class="btns"><button class="btn sm" data-act="invest">Buy ${RIVAL} shares</button></div>`}
+  const reqs=(S.requests||[]).map(q=>{ const t=P(q.town); return t?`<button class="row" data-act="selTown" data-id="${t.id}"><span>${esc(t.name)}: fund a ${REQS[q.type].name.toLowerCase()}<small class="m">approval +${REQS[q.type].appr} · expires ${dateStr(q.until)}</small></span><b>${money(reqCost(q))}</b></button>`:''; }).join('');
+  showSheet(`<h2>Tenders and requests${closeBtn}</h2><div class="sub">Councils pay for new links · competitors bid too</div>
+  ${reqs?`<h3>Town requests</h3><div class="rows">${reqs}</div><p class="note">Fund them to raise approval and population. Ignored requests expire after a year and annoy the town.</p><h3>Tenders</h3>`:''}
+  ${!activeRivals().length?`<p class="pos">You own every competitor in this region, so nobody bids against you, for now.</p>`:`<div class="btns"><button class="btn sm" data-act="invest">Buy competitor shares</button></div>`}
   <div class="rows">${activeRivals().map(rv=>`<div class="row"><span>${esc(rv.name)}</span><b>${money(rv.value)}</b></div>`).join('')}<div class="row"><span>Your company value</span><b>${money(companyValue())}</b></div></div>
   <h3>Open for bids</h3><div class="rows">${open.map(row).join('')||'<div class="row"><span>None right now. New tenders appear every few months.</span><b></b></div>'}</div>
   ${won.length?`<h3>Won, in progress</h3><div class="rows">${won.map(row).join('')}</div>`:''}
@@ -2679,8 +2765,15 @@ $('card').addEventListener('click', e=>{
       const L=loadLegacy(); if(!L.hall.some(e=>e.cid&&e.cid===h.cid)) L.hall.push(h); saveLegacy(normLegacy(L));
       S.over=true; S.sold=h; setSpeed(0); ui.soldInfo=h; save(); ui.sel={kind:'sold'}; soldSheet(h); },
     invest(){ setTool('inspect'); ui.confirm=null; ui.sel={kind:'invest'}; investSheet(); },
-    buyLand(){ const t=P(id), pr=landPrice(t); if(S.money<pr||(S.land||[]).filter(x=>x.town===id).length>=MAX_PLOTS) return; S.money-=pr; S.m.build+=pr; S.land.push({town:id,paid:pr,bought:S.day}); save(); toast(`Bought land near ${t.name} for ${money(pr)}.`,'good'); refreshSheet(); },
-    sellLand(){ const pl=S.land[id]; if(!pl) return; const t=P(pl.town), v=landPrice(t), g=v-pl.paid; S.money+=v; S.m.sales+=v; S.land.splice(id,1); save(); toast(`Sold land near ${t.name}: ${g>=0?'profit':'loss'} of ${money(Math.abs(g))}.`, g>=0?'good':'bad'); refreshSheet(); },
+    buyLand(){ const t=P(id), pr=landPrice(t); if(S.money<pr||(S.land||[]).filter(x=>x.town===id).length>=plotsOf(t)) return; S.money-=pr; S.m.build+=pr; S.land.push({town:id,paid:pr,bought:S.day}); save(); toast(`Bought land near ${t.name} for ${money(pr)}.`,'good'); refreshSheet(); },
+    develop(){ const pl=S.land[id]; if(!pl||pl.dev) return; const t=P(pl.town), k=b.dataset.k, D=DEVS[k]; if(!t||!D||appr(t)<=30||D.minTier>tierOf(t)) return; const c=devCost(k,t); if(S.money<c){ toast('Not enough cash.','bad'); return; }
+      const days=Math.round(D.days*DF().time*(res('construction')?0.7:1)); S.money-=c; S.m.build+=c; pl.dev={type:k,cost:c,ready:S.day+days}; save(); toast(`${D.name} under construction in ${t.name}, ready ${dateStr(S.day+days)}.`,'good'); refreshSheet(); },
+    setZone(){ const t=P(id), k=b.dataset.k; if(!t||!ZONES[k]||t.zone===k||appr(t)<=30||((t.zoneAt||-1e9)+360>S.day)) return; const c=zoneCost(t); if(S.money<c){ toast('Not enough cash.','bad'); return; }
+      S.money-=c; S.m.build+=c; t.zone=k; t.zoneAt=S.day; t.approval=clamp(appr(t)-5,0,100); computeAll(); save(); toast(`${t.name} is now zoned for ${ZONES[k].name.toLowerCase()}.`,'good'); refreshSheet(); },
+    fundReq(){ const q=(S.requests||[]).find(x=>x.id===id); if(!q) return; const t=P(q.town), c=reqCost(q), R=REQS[q.type]; if(!t||S.money<c){ toast('Not enough cash.','bad'); return; }
+      S.money-=c; S.m.build+=c; t.approval=clamp(appr(t)+R.appr,0,100); t.pop=Math.round(t.pop*(1+R.pop)); t.built=(t.built||[]).concat([q.type]); S.requests=S.requests.filter(x=>x!==q); t._db=devBoost(t).d;
+      computeAll(); save(); updateDots(); toast(`${t.name} thanks you for the new ${R.name.toLowerCase()}! Approval up ${R.appr}.`,'good'); news(`Funded a ${R.name.toLowerCase()} in ${t.name}.`); refreshSheet(); },
+    sellLand(){ const pl=S.land[id]; if(!pl) return; if(pl.dev&&ui.confirm!=='sellLand'+id){ ui.confirm='sellLand'+id; refreshSheet(); return; } ui.confirm=null; const t=P(pl.town), v=plotValue(pl,t), g=v-pl.paid-(pl.dev?pl.dev.cost:0); S.money+=v; S.m.sales+=v; S.land.splice(id,1); save(); toast(`Sold land near ${t.name}: ${g>=0?'profit':'loss'} of ${money(Math.abs(g))}.`, g>=0?'good':'bad'); refreshSheet(); },
     buyStake(){ const rv=S.rivals[id]; if(!rv) return; const stake=rv.stake||0; if(rv.owned||stake>=1) return; const c=Math.round(rv.value*0.05*(1+stake)); if(S.money<c){ toast('Not enough cash.','bad'); return; }
       S.money-=c; S.m.build+=c; rv.stake=Math.min(1,Math.round((stake+0.05)*100)/100); save(); toast(`You now own ${Math.round(rv.stake*100)}% of ${rv.name}.`,'good'); investSheet(); },
     sellStake(){ const rv=S.rivals[id]; if(!rv) return; const stake=rv.stake||0; if(rv.owned||stake<=0) return; const c=Math.round(rv.value*0.05*0.95); S.money+=c; S.m.sales+=c; rv.stake=Math.max(0,Math.round((stake-0.05)*100)/100); save(); investSheet(); },
