@@ -279,6 +279,47 @@
   .w-row input { grid-column:1 / -1; }
   .data-acts { display:flex; flex-wrap:wrap; gap:10px; }
 
+  /* ---- ready to buy: pill that morphs into a panel ---- */
+  @property --rd-a { syntax:'<angle>'; inherits:false; initial-value:0deg; }
+  .rd-pill { --spring:cubic-bezier(.34,1.32,.5,1); position:fixed; right:calc(50% - var(--w, 240px) / 2); width:var(--w, 240px); height:58px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:45;
+             display:flex; align-items:center; justify-content:center; gap:10px; padding:0 8px 0 14px; border-radius:999px; overflow:hidden; border:0 solid transparent;
+             background:linear-gradient(var(--lime), var(--lime)) padding-box, conic-gradient(from var(--rd-a), var(--orange), var(--pink), var(--lime), var(--orange)) border-box;
+             color:var(--bg); font-family:var(--display); font-size:22px; text-transform:uppercase; letter-spacing:.02em; white-space:nowrap; box-shadow:0 12px 30px rgba(0,0,0,.5);
+             animation:rd-in .7s cubic-bezier(.2,1.3,.3,1) both, rd-pulse 2.6s ease-in-out 1s infinite, rd-spin 3s linear infinite;
+             transition:right .42s var(--spring), width .42s var(--spring), padding .42s var(--spring), gap .32s var(--ease), border-width .3s var(--ease), scale .25s cubic-bezier(.2,1.6,.4,1); }
+  .rd-pill:active { scale:.9; }
+  .rd-pill:focus:not(:focus-visible) { outline:none; }
+  @keyframes rd-in { from { translate:0 140px; scale:.6; } }
+  @keyframes rd-spin { to { --rd-a:360deg; } }
+  .rd-pill b, .rd-pill .rd-dots { max-width:220px; transition:max-width .36s var(--ease), opacity .2s .1s var(--ease); }
+  /* collapsed: a small circle at the right edge with a spinning colour ring */
+  .rd-pill.mini { right:14px; width:58px; padding:0; gap:0; border-width:4px; }
+  .rd-pill.mini b, .rd-pill.mini .rd-dots { max-width:0; opacity:0; transition:max-width .32s var(--ease), opacity .1s; }
+  .rd-pill.mini .rd-n { min-width:38px; height:38px; font-size:22px; }
+  .rd-sheet:not([hidden]) .rd-head h2 { animation:rd-up .4s .08s cubic-bezier(.2,1.3,.3,1) both; }
+  .rd-sheet:not([hidden]) .rd-row, .rd-sheet:not([hidden]) .label { animation:rd-up .38s cubic-bezier(.2,1.3,.3,1) both; animation-delay:calc(.12s + var(--i, 0) * 45ms); }
+  @keyframes rd-up { from { opacity:0; translate:0 24px; } }
+  @keyframes rd-pulse { 50% { box-shadow:0 12px 30px rgba(0,0,0,.5), 0 0 0 10px rgba(198,255,0,.18); } }
+  .rd-dots { display:flex; }
+  .rd-dots i { width:20px; height:20px; border-radius:50%; background:var(--c); border:3px solid var(--lime); margin-left:-8px; }
+  .rd-dots i:first-child { margin-left:0; }
+  .rd-n { display:grid; place-items:center; min-width:42px; height:42px; padding:0 8px; border-radius:999px; background:var(--bg); color:var(--lime); font-size:24px; transition:min-width .32s var(--ease), height .32s var(--ease), font-size .32s var(--ease); }
+  body.has-ready { padding-bottom:calc(110px + env(safe-area-inset-bottom)); }
+  .rd-back { position:fixed; inset:0; z-index:46; background:rgba(0,0,0,.6); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .rd-sheet { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:47; max-width:536px; margin:0 auto; max-height:min(80vh, 640px); overflow:auto; overscroll-behavior:contain;
+              background:var(--panel); border:2px solid var(--lime); border-radius:30px; padding:20px; }
+  .rd-head { display:flex; justify-content:space-between; align-items:flex-start; }
+  .rd-head h2 { font-family:var(--display); font-weight:400; font-size:clamp(48px, 15vw, 72px); line-height:.9; text-transform:uppercase; color:var(--lime); outline:none; }
+  .rd-row { display:grid; grid-template-columns:10px 1fr auto; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
+  .rd-row:first-child { border-top:0; margin-top:8px; }
+  .rd-row > i { align-self:stretch; border-radius:6px; background:var(--c); }
+  .rd-row.off { opacity:.55; }
+  .rd-name { text-align:left; min-height:44px; min-width:0; }
+  .rd-name strong { display:block; font-size:18px; overflow-wrap:anywhere; }
+  .rd-name small { color:var(--mute); font-size:14px; }
+  .rd-row .btn.solid { --c:var(--lime); --ink:var(--bg); }
+  .rd-later { width:100%; margin-top:14px; }
+
   /* ---- toast ---- */
   .toast { position:fixed; left:12px; right:12px; top:calc(10px + env(safe-area-inset-top)); z-index:50; max-width:536px; margin:0 auto;
            background:var(--lime); color:var(--bg); border-radius:22px; padding:14px 18px; font-family:var(--display); font-size:30px; text-transform:uppercase; line-height:1;
@@ -421,6 +462,7 @@
     <form id="addForm" novalidate>
       <label class="field"><span>What is it</span><span class="in"><input name="name" autocomplete="off" placeholder="Sony XM6" maxlength="120" aria-describedby="nameErr"></span><em class="err" id="nameErr" aria-live="polite"></em></label>
       <label class="field"><span>Price</span><span class="in"><b class="pre">S$</b><input name="price" inputmode="decimal" placeholder="499" aria-describedby="priceErr"></span><em class="err" id="priceErr" aria-live="polite"></em></label>
+      <div class="sf pick add-when" style="--c:var(--orange)"><span>Happens on a date?</span><span class="in"><b class="pv" data-pv="date"></b><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><input name="date" type="date" aria-label="Happens on a date (optional)" aria-describedby="dateErr"><button type="button" class="clr" data-act="clear-field" aria-label="Clear the date">&times;</button></span><em class="err" id="dateErr" aria-live="polite"></em><em>Optional. For concerts, drops or trips: the planner makes sure the money is there by then.</em></div>
       <div class="pv" id="preview" aria-live="polite"></div>
       <button class="go" id="addGo">Add to plan<span class="arr" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
     </form>
@@ -453,6 +495,14 @@
   <section class="view" id="view-item" aria-label="Wish details" hidden><div id="itemBody"></div></section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="ready" id="ready" hidden><button class="rd-pill" id="rdPill" data-act="rd-open" aria-expanded="false" aria-controls="rdSheet"></button></div>
+  <div class="rd-back" id="rdBack" data-act="rd-close" hidden></div>
+  <section class="rd-sheet" id="rdSheet" role="dialog" aria-modal="true" aria-labelledby="rdTitle" hidden>
+    <div class="rd-head"><h2 id="rdTitle" tabindex="-1">Ready now</h2><button class="x" data-act="rd-close" aria-label="Close">&times;</button></div>
+    <p class="note">Planned for this month and covered by what's in your savings now (minus the buffer).</p>
+    <div id="rdBody"></div>
+    <button class="btn rd-later" data-act="rd-snooze">Not now</button>
+  </section>
   <div class="burst" id="burst" aria-hidden="true"></div>
   <nav class="edge l" id="edgeL" aria-label="Screens to the left"></nav>
   <nav class="edge r" id="edgeR" aria-label="Screens to the right"></nav>
@@ -472,6 +522,8 @@ const planner = (() => {
   const parseDate = s => { if (!s) return null; const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
   const monthIndex = (start, d) => (d.getFullYear() - start.getFullYear()) * 12 + d.getMonth() - start.getMonth();
   const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  // the date an item must be bought by: an explicit buy-by date, else the event itself (a concert can't be bought after the show)
+  const deadline = i => (i.expiry && (i.expiry.buyBy || i.expiry.eventDate)) || null;
 
   function score(it, w) {
     const parts = {
@@ -519,8 +571,8 @@ const planner = (() => {
     const byId = new Map(live.map(i => [i.id, i]));
     const fixed = new Map(), missed = [];   // fixed: dated (buy-by) and locked items -> month
     for (const i of live) {
-      if (i.expiry && i.expiry.buyBy) {
-        const m = mi(parseDate(i.expiry.buyBy));   // shortcut: buys in the buy-by month even if the date is before that month's payday
+      if (deadline(i)) {
+        const m = mi(parseDate(deadline(i)));   // shortcut: buys in the buy-by month even if the date is before that month's payday
         if (m < 0) missed.push(i.id); else fixed.set(i.id, { m, kind:'dated' });
       } else if (i.lockedMonth) fixed.set(i.id, { m: Math.max(0, mi(parseDate(i.lockedMonth))), kind:'locked' });
     }
@@ -602,7 +654,7 @@ const planner = (() => {
     return { per: it.price / uses, uses: Math.round(uses) };
   }
 
-  return { HORIZON, USAGE, score, plan, neededRate, saleDates, nextSale, costPerUse, monthIndex, parseDate };
+  return { HORIZON, USAGE, deadline, score, plan, neededRate, saleDates, nextSale, costPerUse, monthIndex, parseDate };
 })();
 
 /* =====================================================================
@@ -685,7 +737,7 @@ function normalize(raw) {
     lockedMonth: month(i.lockedMonth), pot: i.pot == null ? null : str(i.pot),
     priceHistory: Array.isArray(i.priceHistory) ? i.priceHistory.filter(h => h && date(h.date) && isFinite(+h.price)).map(h => ({ date: h.date, price: +h.price, shop: str(h.shop).slice(0, 120), note: str(h.note).slice(0, 200) })) : [],
     status: one(i.status, ['wish', 'bought', 'dropped'], 'wish'), boughtDate: date(i.boughtDate), boughtPrice: num(i.boughtPrice, null),
-    notes: str(i.notes), c: Math.max(0, Math.round(num(i.c, idx))), sample: !!i.sample,
+    notes: str(i.notes), c: Math.max(0, Math.round(num(i.c, idx))), sample: !!i.sample, rated: i.rated !== false,
   }));
   const checkIns = (Array.isArray(src.checkIns) ? src.checkIns : []).filter(c => c && date(c.date) && isFinite(+c.balance)).map(c => ({ date: c.date, balance: +c.balance }));
   return { version: 1, settings, items, checkIns };
@@ -710,6 +762,8 @@ const TEST_RESULTS = (() => {
   const b = run([psu, gpu, gig]);
   check('With the concert: PSU Jan, concert Feb (S$345 left), GPU Jun (S$316 left)', b.bought.psu === 0 && b.bought.gig === 1 && b.rows[1].bal === 345 && b.bought.gpu === 5 && b.rows[5].bal === 316);
   check('Trade-off: the concert moves the GPU +1 month', b.bought.gpu - a.bought.gpu === 1);
+  const gigShow = { ...gig, expiry:{ buyBy:null, eventDate:'2027-02-20' } }, bShow = run([psu, gpu, gigShow]);
+  check('Event date counts as the deadline when there is no buy-by date', bShow.bought.gig === 1 && bShow.bought.gpu === 5);
   const cheapGpu = { ...gpu, price:100 }, dearPsu = { ...psu, price:1000 };
   const c = run([dearPsu, cheapGpu]);
   check('Dependencies: the GPU is never before the PSU, even when it scores higher and costs less', c.bought.gpu >= c.bought.psu);
@@ -780,7 +834,7 @@ function planInput(extra = []) {
            firstPayday: t.getDate() < Math.min(S.settings.paydayDayOfMonth, 28) };
 }
 const wishes = () => S.items.filter(i => i.status === 'wish' && !ui.skipped.has(i.id));
-const topGoal = p => wishes().filter(i => !(i.expiry && i.expiry.buyBy) && !p.missed.includes(i.id)).sort((a, b) => p.scores.get(b.id) - p.scores.get(a.id) || b.price - a.price)[0];
+const topGoal = p => wishes().filter(i => !planner.deadline(i) && !p.missed.includes(i.id)).sort((a, b) => p.scores.get(b.id) - p.scores.get(a.id) || b.price - a.price)[0];
 
 let P = null, prev = null, heroKey = '', current = 'plan', busy = false;
 
@@ -790,6 +844,7 @@ function render({ animate = true, silent = false } = {}) {
   const draw = () => drawPlan(moves);
   if (animate && prev && document.startViewTransition && current === 'plan' && !busy) document.startViewTransition(draw).finished.catch(() => {}); else draw(); // a skipped or timed-out transition still runs draw
   renderList(); renderMoney();
+  renderReady();
   if (current === 'item') renderItemLive();
   if (current === 'add') preview();
   if (moves.length) { const b = moves.reduce((a, c) => Math.abs(c.d) > Math.abs(a.d) ? c : a); toastMsg(`${b.it.tag} ${b.d > 0 ? '+' : ''}${b.d} month${Math.abs(b.d) > 1 ? 's' : ''}`, `${b.it.name}: ${mon(b.from, 'long')} → ${mon(b.from + b.d, 'long')}`, b.d > 0); }
@@ -830,7 +885,7 @@ function drawPlan(moves) {
 
   // alerts: missed deadlines, money short for fixed items
   const alerts = [];
-  for (const id of p.missed) { const it = find(id); alerts.push(`<div class="alert"><b>Missed: ${esc(it.tag)}</b>${esc(it.name)} had to be bought by ${niceDate(it.expiry.buyBy)}. Drop it or change the date.</div>`); }
+  for (const id of p.missed) { const it = find(id); alerts.push(`<div class="alert"><b>Missed: ${esc(it.tag)}</b>${esc(it.name)} had to be bought by ${niceDate(planner.deadline(it))}. Drop it or change the date.</div>`); }
   for (const [id, inf] of Object.entries(p.info)) if (inf.short > 0) { const it = find(id); alerts.push(`<div class="alert"><b>At risk: ${esc(it.tag)}</b>${fmt(inf.short)} short for ${esc(it.name)} in ${mon(inf.m, 'long')}. Save more, or skip something before it.</div>`); }
   $('alerts').innerHTML = alerts.join('');
 
@@ -841,8 +896,9 @@ function drawPlan(moves) {
     const mv = moves.find(x => x.it.id === id);
     const left = r.bal + r.buys.slice(k + 1).reduce((s, x) => s + p.info[x].price, 0);
     const badges = [
-      inf.kind === 'dated' ? `<span class="badge">Buy by ${niceDate(it.expiry.buyBy).replace(/ \d{4}$/, '')}</span>` : '',
+      inf.kind === 'dated' ? `<span class="badge">${it.expiry.buyBy ? 'Buy by' : 'On'} ${niceDate(planner.deadline(it)).replace(/ \d{4}$/, '')}</span>` : '',
       inf.kind === 'locked' ? `<span class="badge">Locked</span>` : '',
+      !it.rated ? `<span class="badge alarm">Not rated yet</span>` : '',
       inf.estimate ? `<span class="badge">${esc(inf.sale)} sale, estimate</span>` : '',
       inf.short > 0 ? `<span class="badge alarm">${fmt(inf.short)} short</span>` : '',
       it.targetPrice != null && it.price <= it.targetPrice ? `<span class="badge">Target hit</span>` : '',
@@ -1028,7 +1084,7 @@ function renderItem() {
   renderItemLive();
 }
 function pickText(b) {
-  const el = b.parentElement.querySelector('[data-f]'), v = el.value;
+  const el = b.parentElement.querySelector('input, select'), v = el.value;
   b.textContent = !v ? (el.tagName === 'SELECT' ? 'Nothing' : 'Not set')
     : el.tagName === 'SELECT' ? el.selectedOptions[0].text
     : el.type === 'month' ? planner.parseDate(v).toLocaleDateString('en-SG', { month:'long', year:'numeric' }) : niceDate(v);
@@ -1048,6 +1104,7 @@ function renderItemLive() {
 
   // hints: target, sale, lowest seen, reachability, cost per use
   const h = [], hist = it.priceHistory;
+  if (!it.rated && it.status === 'wish') h.push(`<div class="hintp pink"><b>Not rated yet</b>It's ranked on guesses until you set how much you want it, below.</div>`);
   if (it.targetPrice != null && it.price <= it.targetPrice && it.status === 'wish') h.push(`<div class="hintp lime"><b>Target hit. Buy now?</b>${fmt(it.price)} is at or under your ${fmt(it.targetPrice)} target.</div>`);
   if (it.priceTrend === 'sale-sensitive' && it.status === 'wish') {
     const sale = planner.nextSale(S.settings.saleCalendar, new Date(), Math.max(S.settings.saleWaitWindowWeeks, 1));
@@ -1087,15 +1144,15 @@ function renderItemLive() {
 
   // score breakdown
   const sc = planner.score(it, S.settings.weights), w = S.settings.weights;
-  const rank = wishes().filter(i => !(i.expiry && i.expiry.buyBy)).sort((a, b) => P.scores.get(b.id) - P.scores.get(a.id)).findIndex(i => i.id === it.id);
+  const rank = wishes().filter(i => !planner.deadline(i)).sort((a, b) => P.scores.get(b.id) - P.scores.get(a.id)).findIndex(i => i.id === it.id);
   const raw = { ...it, usage: planner.USAGE[it.usage] };
   const howOpen = !!document.querySelector('#itScore details[open]'); // keep the explainer open across re-renders
   $('itScore').innerHTML = `<div class="bars">${FACTORS.map(([k, name]) => `<div class="bar"><span>${name}</span><i><b style="--w:${w[k] ? sc.parts[k] / (w[k] * 5) * 100 : 0}%"></b></i><span>${+sc.parts[k].toFixed(1)}</span></div>`).join('')}</div>
-    <div class="total"><span>${it.expiry.buyBy ? 'Score (dated item)' : rank >= 0 ? `Score, #${rank + 1} of ${wishes().filter(i => !(i.expiry && i.expiry.buyBy)).length} wants` : 'Score'}</span><b>${+sc.total.toFixed(1)}</b></div>
+    <div class="total"><span>${planner.deadline(it) ? 'Score (dated item)' : rank >= 0 ? `Score, #${rank + 1} of ${wishes().filter(i => !planner.deadline(i)).length} wants` : 'Score'}</span><b>${+sc.total.toFixed(1)}</b></div>
     <details class="how" ${howOpen ? 'open' : ''}><summary>How is this worked out?</summary>
       <p>Each rating times its weight, added up${sc.bonus ? ', plus a small bonus because the price is rising' : ''}:</p>
       <p class="sum">${FACTORS.map(([k]) => raw[k] + '&times;' + w[k]).join(' + ')}${sc.bonus ? ' + ' + sc.bonus : ''} = ${+sc.total.toFixed(1)}</p>
-      <p>${it.expiry.buyBy ? 'This item has a buy-by date, so the planner saves for it by that date first. Its score only matters if you remove the date.' : 'Higher scores get bought first.'} Change the weights in Tune.</p></details>`;
+      <p>${planner.deadline(it) ? 'This item has a date, so the planner saves for it by then first. Its score only matters if you remove the date.' : 'Higher scores get bought first.'} Change the weights in Tune.</p></details>`;
 }
 
 function setItemField(it, k, raw) {
@@ -1114,31 +1171,32 @@ function setItemField(it, k, raw) {
 
 /* ---------- ADD ---------- */
 const addForm = $('addForm');
-const readForm = () => ({ name: addForm.name.value.trim(), price: parseMoney(addForm.price.value) });
-const newItem = (name, price) => normalize({ items: [{ id: uid(), name, tag: shortTag(name), price, excitement:3, regret:3, annoyance:1, usage:'monthly',
+const readForm = () => ({ name: addForm.name.value.trim(), price: parseMoney(addForm.price.value), date: addForm.date.value || null });
+const newItem = (name, price, date = null) => normalize({ items: [{ id: uid(), name, tag: shortTag(name), price, excitement:3, regret:3, annoyance:1, usage:'monthly', rated:false, expiry:{ eventDate: date },
   priceHistory: [{ date: iso(new Date()), price, shop:'', note:'Added' }], c: S.items.length }] }).items[0];
 let lastPv = '';
 function preview() {
-  const el = $('preview'), { name, price } = readForm();
+  const el = $('preview'), { name, price, date } = readForm();
+  addForm.querySelectorAll('[data-pv]').forEach(pickText);
   $('addGo').classList.toggle('ready', !!name && price > 0);
   if (!(price > 0)) {
     el.className = 'pv'; el.removeAttribute('style'); lastPv = '';
     el.innerHTML = `<span class="ghost" aria-hidden="true">When?</span><p class="hint">Type a price and this shows the month it lands in.</p>`;
     return;
   }
-  const wasOn = el.classList.contains('on'), it = newItem(name || 'It', price);
+  const wasOn = el.classList.contains('on'), it = newItem(name || 'It', price, date);
   const p2 = planner.plan(planInput([it])), m = p2.bought[it.id];
   const pushed = Object.keys(P.bought).filter(id => p2.bought[id] !== P.bought[id]).map(id => `${esc(find(id).tag)} ${p2.bought[id] == null ? 'out of reach' : '+' + (p2.bought[id] - P.bought[id]) + ' mo'}`);
   const [c, ink] = col(it), word = m == null ? 'Never' : mon(m);
   el.className = 'pv on' + (wasOn ? '' : ' in'); el.style.setProperty('--c', c); el.style.setProperty('--ink', ink);
   el.innerHTML = `<small>If you add it, it lands in</small>
     <div class="big">${word !== lastPv ? letters(word) : `<span class="w">${esc(word)}</span>`}</div>
-    <p>${m == null ? `Out of reach in 3 years at ${fmt(S.settings.monthlySavings)} a month` : m === 0 ? 'This month' : `${mon(m, 'long')} ${yr(m)}, ${m} month${m === 1 ? '' : 's'} away`}</p>
+    <p>${p2.missed.includes(it.id) ? 'That date has already passed' : m == null ? `Out of reach in 3 years at ${fmt(S.settings.monthlySavings)} a month` : m === 0 ? 'This month' : `${mon(m, 'long')} ${yr(m)}, ${m} month${m === 1 ? '' : 's'} away`}${m != null && date ? `. The money is there by ${niceDate(date)}` : ''}</p>
     <p>${pushed.length ? 'Pushes ' + pushed.join(', ') : 'Nothing else moves'}. You can rate it after adding.</p>`;
   lastPv = word;
 }
 function setErr(input, msg) {
-  const fld = input.closest('.field, .f2'), err = fld.querySelector('.err, em');
+  const fld = input.closest('.field, .f2, .sf'), err = fld.querySelector('.err') || fld.querySelector('em');
   if (err) err.textContent = msg;
   input.setAttribute('aria-invalid', !!msg);
   fld.classList.toggle('bad', !!msg);
@@ -1179,6 +1237,7 @@ function show(tab) {
   if (tab === 'tune') renderTune();
   if (tab === 'item') renderItem();
   window.scrollTo(0, 0);
+  renderReady();
 }
 async function go(tab, x = innerWidth / 2, y = innerHeight / 2, colour) {
   if ((tab === current && tab !== 'item') || busy) return;
@@ -1204,6 +1263,7 @@ async function go(tab, x = innerWidth / 2, y = innerHeight / 2, colour) {
 }
 const tapPoint = (e, el) => { const b = el.getBoundingClientRect(); return [e.clientX || b.left + b.width / 2, e.clientY || b.top + b.height / 2]; };
 function openItem(id, e, el) {
+  if (!$('rdSheet').hidden) { $('rdSheet').hidden = $('rdBack').hidden = true; $('rdPill').style.visibility = ''; $('rdPill').setAttribute('aria-expanded', false); }
   ui.item = id;
   if (current !== 'item') ui.back = current;
   go('item', ...tapPoint(e, el), col(find(id))[0]);
@@ -1231,6 +1291,7 @@ addEventListener('touchend', e => {
   if (next) go(next, dx < 0 ? innerWidth : 0, t.clientY);
 }, { passive:true });
 addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('rdSheet').hidden) return openReady(false);
   if (e.target.closest('input, textarea, select') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   const next = neighbour(e.key === 'ArrowRight' ? 1 : -1);
   if (next) go(next, e.key === 'ArrowRight' ? innerWidth : 0, innerHeight / 2);
@@ -1253,6 +1314,7 @@ document.addEventListener('click', e => {
   if (rt) {
     const it = find(ui.item), k = rt.dataset.rate;
     it[k] = ['excitement', 'regret', 'annoyance'].includes(k) ? +rt.dataset.v : rt.dataset.v;
+    if (k !== 'priceTrend') it.rated = true;
     rt.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === rt));
     save(); render({ animate:false });
     return;
@@ -1265,15 +1327,92 @@ document.addEventListener('click', e => {
   if (op && !t.closest('a')) openItem(op.dataset.open, e, op);
 });
 
+function markBought(it) {
+  it.status = 'bought'; it.boughtDate = iso(new Date()); it.boughtPrice = it.price;
+  S.settings.currentSavings = Math.round((S.settings.currentSavings - it.price) * 100) / 100; // the money has left savings
+  save(); render({ animate:false }); renderItemLive();
+  toastMsg('Got it', `${it.name} bought. Savings lowered by ${fmt(it.price)}.`);
+}
+
+/* ---------- ready to buy: planned this month AND affordable from today's savings ---------- */
+function readyItems() {
+  let cash = S.settings.currentSavings - S.settings.emergencyBuffer;
+  const now = [], later = [];
+  for (const id of (P.rows[0] || { buys: [] }).buys) {
+    const it = find(id), price = P.info[id].price;
+    if (cash >= price) { cash -= price; now.push({ it, price, left: cash, est: P.info[id].estimate }); } else later.push({ it, price });
+  }
+  return { now, later };
+}
+const readyKey = () => readyItems().now.map(r => r.it.id).sort().join(',');
+function renderReady(keepOpen = false) {
+  const { now, later } = readyItems(), wrap = $('ready'), sheet = $('rdSheet');
+  const show = now.length && !['add', 'item'].includes(current) && sessionStorage.getItem('wl-ready-snooze') !== readyKey();
+  wrap.hidden = !show; document.body.classList.toggle('has-ready', !!show);
+  if (!now.length && !sheet.hidden) return openReady(false);
+  const pill = $('rdPill'), key = now.map(r => r.it.id).sort().join(',');
+  if (show && key !== rdSeen) { // something new is ready: show the full pill, then tuck it to the side
+    rdSeen = key; clearTimeout(rdTimer);
+    pill.classList.remove('mini'); tuckPill(4000);
+  }
+  pill.setAttribute('aria-label', `Ready to buy: ${now.length} ${now.length === 1 ? 'item' : 'items'}`);
+  pill.innerHTML = `<span class="rd-dots" aria-hidden="true">${now.slice(0, 3).map(r => `<i style="--c:${col(r.it)[0]}"></i>`).join('')}</span><b>Ready to buy</b><span class="rd-n">${now.length}</span>`;
+  pill.style.setProperty('--w', pillWidth(pill) + 'px');
+  const pd = new Date(NOW.getFullYear(), NOW.getMonth(), Math.min(S.settings.paydayDayOfMonth, 28));
+  $('rdBody').innerHTML = now.map((r, n) => `<div class="rd-row" style="--c:${col(r.it)[0]};--i:${n}"><i></i>
+      <button class="rd-name" data-open="${esc(r.it.id)}"><strong>${esc(r.it.name)}</strong><small>${r.est ? '~' : ''}${fmt(r.price)} now, ${fmt(r.left)} left after</small></button>
+      <button class="btn solid small" data-act="rd-buy" data-id="${esc(r.it.id)}">I bought it</button></div>`).join('') +
+    (later.length ? `<div class="label" style="--i:${now.length}">${new Date() < pd ? `After payday, ${niceDate(iso(pd)).replace(/ \d{4}$/, '')}` : 'Not enough in savings yet'}</div>` +
+      later.map((r, n) => `<div class="rd-row off" style="--c:${col(r.it)[0]};--i:${now.length + 1 + n}"><i></i><button class="rd-name" data-open="${esc(r.it.id)}"><strong>${esc(r.it.name)}</strong><small>${fmt(r.price)}</small></button><span></span></div>`).join('') : '');
+  if (keepOpen) $('rdTitle').focus();
+}
+let rdSeen = '', rdTimer;
+function pillWidth(p) { // the full pill's natural width, so CSS can transition to and from it
+  const c = p.cloneNode(true); c.removeAttribute('id'); c.classList.remove('mini');
+  c.style.cssText = 'position:fixed;visibility:hidden;width:max-content;right:auto;transition:none;animation:none;view-transition-name:none';
+  document.body.append(c); const w = Math.ceil(c.getBoundingClientRect().width); c.remove(); return w;
+}
+function tuckPill(ms) { clearTimeout(rdTimer); rdTimer = setTimeout(() => $('rdSheet').hidden && $('rdPill').classList.add('mini'), ms); }
+function openReady(open) {
+  const pill = $('rdPill');
+  if (open && pill.classList.contains('mini') && !reduced) { clearTimeout(rdTimer); pill.classList.remove('mini'); return setTimeout(() => openReady(true), 260); } // circle -> pill -> panel
+  const sheet = $('rdSheet'), back = $('rdBack'), kids = [...sheet.children];
+  [sheet, back, ...kids].forEach(el => el.getAnimations().forEach(a => a.cancel())); // a tap mid-animation starts from a clean state
+  pill.setAttribute('aria-expanded', open);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n);
+  // the panel is clipped to the pill's exact box, then the clip springs open (and back): one shape, never a swap
+  const pillClip = () => { const a = pill.getBoundingClientRect(), b = sheet.getBoundingClientRect();
+    return `inset(${a.top - b.top}px ${b.right - a.right}px ${b.bottom - a.bottom}px ${a.left - b.left}px round 29px)`; };
+  const full = 'inset(0px 0px 0px 0px round 30px)';
+  if (open) {
+    clearTimeout(rdTimer); renderReady();
+    sheet.hidden = back.hidden = false;
+    if (reduced) { pill.style.visibility = 'hidden'; return $('rdTitle').focus({ preventScroll: true }); }
+    const m = sheet.animate([{ clipPath: pillClip(), backgroundColor: css('--lime') }, { clipPath: full, backgroundColor: css('--panel') }],
+      { duration: 420, easing: 'cubic-bezier(.34,1.18,.5,1)' });
+    kids.forEach(k => k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 90, fill: 'backwards' }));
+    back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    m.finished.then(() => { pill.style.visibility = 'hidden'; $('rdTitle').focus({ preventScroll: true }); }, () => {});
+  } else {
+    pill.style.visibility = ''; // sits under the panel, so it shows through exactly as the clip lands on it
+    const done = () => { sheet.hidden = back.hidden = true; [sheet, back, ...kids].forEach(el => el.getAnimations().forEach(a => a.cancel())); renderReady(); pill.focus({ preventScroll: true }); tuckPill(1400); }; // panel -> pill -> circle
+    if (reduced || sheet.hidden) return done();
+    const m = sheet.animate([{ clipPath: full, backgroundColor: css('--panel') }, { clipPath: pillClip(), backgroundColor: css('--lime') }],
+      { duration: 300, easing: 'cubic-bezier(.5,0,.25,1)', fill: 'forwards' });
+    kids.forEach(k => k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: 'forwards' }));
+    back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'ease-in', fill: 'forwards' });
+    m.finished.then(done, () => {});
+  }
+}
+
 function doAction(a, el, e) {
   const it = find(ui.item);
   if (a === 'back') return go(ui.back, ...tapPoint(e, el));
-  if (a === 'bought') {
-    it.status = 'bought'; it.boughtDate = iso(new Date()); it.boughtPrice = it.price;
-    S.settings.currentSavings = Math.round((S.settings.currentSavings - it.price) * 100) / 100; // the money has left savings
-    save(); render({ animate:false }); renderItemLive();
-    return toastMsg('Got it', `${it.name} bought. Savings lowered by ${fmt(it.price)}.`);
-  }
+  if (a === 'bought') return markBought(it);
+  if (a === 'rd-buy') { markBought(find(el.dataset.id)); return $('rdSheet').hidden || renderReady(true); }
+  if (a === 'rd-open') return openReady(true);
+  if (a === 'rd-close') return openReady(false);
+  if (a === 'rd-snooze') { sessionStorage.setItem('wl-ready-snooze', readyKey()); return openReady(false); }
   if (a === 'unbuy') {
     if (it.boughtPrice != null) S.settings.currentSavings = Math.round((S.settings.currentSavings + it.boughtPrice) * 100) / 100;
     it.status = 'wish'; it.boughtDate = null; it.boughtPrice = null;
@@ -1294,7 +1433,7 @@ function doAction(a, el, e) {
     save(); render({ animate:false }); return renderItemLive();
   }
   if (a === 'dismiss-checkin') { S.settings.checkinDismissed = iso(checkinDue()); save(); return drawPlan([]); }
-  if (a === 'clear-field') { const inp = el.parentElement.querySelector('[data-f]'); inp.value = ''; return inp.dispatchEvent(new Event('change', { bubbles:true })); }
+  if (a === 'clear-field') { const inp = el.parentElement.querySelector('input, select'); inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles:true })); return inp.dispatchEvent(new Event('change', { bubbles:true })); }
   if (a === 'export') {
     const blob = new Blob([exportJSON(S)], { type:'application/json' }), url = URL.createObjectURL(blob), link = document.createElement('a');
     link.href = url; link.download = `wishlist-planner-${iso(new Date())}.json`; document.body.append(link); link.click(); link.remove();
@@ -1309,12 +1448,13 @@ document.addEventListener('submit', e => {
   const f = e.target;
   e.preventDefault();
   if (f.id === 'addForm') {
-    const { name, price } = readForm();
+    const { name, price, date } = readForm();
     setErr(f.name, name ? '' : 'Give it a name');
     setErr(f.price, price > 0 ? '' : 'Enter a price above S$0');
+    setErr(f.date, date && date < iso(new Date()) ? 'That date has passed. Pick a later one or clear it.' : '');
     const bad = f.querySelector('[aria-invalid="true"]');
     if (bad) return bad.focus();
-    S.items.push(newItem(name, price)); save();
+    S.items.push(newItem(name, price, date)); save();
     f.reset(); render({ animate:false });
     toastMsg('Added', 'Tap its card to rate it and fill in the rest.');
     return go('plan');
