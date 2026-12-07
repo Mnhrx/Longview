@@ -8,6 +8,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Wishlist">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
 <meta name="description" content="Plan what to buy first and when, from your monthly savings.">
 <title>Wishlist Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -148,8 +152,8 @@
   .money-card { border-radius:30px; padding:20px; background:var(--cobalt); color:var(--fg); margin-bottom:24px; }
   .money-card .big-num { font-family:var(--display); font-size:clamp(72px, 26vw, 120px); line-height:1; font-variant-numeric:tabular-nums; }
   .money-card > span { font-size:13px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; opacity:.8; }
-  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:48px; margin:10px 0 2px; background:none; cursor:pointer; --pct:21%; --tr:rgba(10,10,10,.35); }
-  input[type=range]::-webkit-slider-runnable-track { height:16px; border-radius:999px; background:linear-gradient(to right, var(--lime) var(--pct), var(--tr) var(--pct)); }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:48px; margin:10px 0 2px; background:none; cursor:pointer; --p:0; --tr:rgba(10,10,10,.35); }
+  input[type=range]::-webkit-slider-runnable-track { height:16px; border-radius:999px; background:linear-gradient(to right, var(--lime) calc(20px + (100% - 40px) * var(--p)), var(--tr) 0); /* fill ends under the 40px thumb centre */ }
   input[type=range]::-moz-range-track { height:16px; border-radius:999px; background:var(--tr); }
   input[type=range]::-moz-range-progress { height:16px; border-radius:999px; background:var(--lime); }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:40px; height:40px; margin-top:-12px; border-radius:50%; background:var(--bg); border:6px solid var(--lime); box-shadow:0 6px 18px rgba(0,0,0,.35); transition:transform .2s var(--ease); }
@@ -271,6 +275,7 @@
   .sw:checked::before { translate:22px 0; background:var(--bg); }
   .w-row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 10px; margin-bottom:6px; }
   .w-row output { font-family:var(--display); font-size:26px; min-width:3ch; text-align:right; }
+  .x-sign { font-family:'Inter Tight',sans-serif; font-weight:800; font-size:20px; margin-left:2px; color:var(--mute); }
   .w-row input { grid-column:1 / -1; }
   .data-acts { display:flex; flex-wrap:wrap; gap:10px; }
 
@@ -323,6 +328,27 @@
   html.no-sda .rv { opacity:0; translate:0 90px; scale:.92; transition:opacity .6s ease, translate .8s var(--ease), scale .8s var(--ease); }
   html.no-sda .rv.seen { opacity:1; translate:0 0; scale:1; }
 
+  /* ---- opening splash ---- */
+  @property --hole { syntax:'<length>'; inherits:false; initial-value:0px; }
+  .splash { position:fixed; inset:0; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:34px; overflow:hidden; cursor:pointer; }
+  .splash:not(.run) * { animation-play-state:paused !important; }
+  .sp-stack { position:relative; width:140px; height:185px; }
+  .sp-c { position:absolute; inset:0; border-radius:24px; background:var(--c); transform:translate(var(--x), var(--y)) rotate(var(--r));
+          animation:sp-drop .75s cubic-bezier(.2,1.25,.3,1) var(--d) both; transition:translate .55s cubic-bezier(.6,0,.4,1), rotate .55s ease-in; }
+  @keyframes sp-drop { from { transform:translate(var(--x), -110vh) rotate(calc(var(--r) - 50deg)); } }
+  .sp-c svg { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:var(--bg); stroke-width:30; stroke-linejoin:miter; stroke-miterlimit:10; stroke-linecap:square;
+              stroke-dasharray:400; stroke-dashoffset:400; animation:sp-draw .5s cubic-bezier(.5,0,.2,1) .78s forwards; transition:opacity .2s; }
+  @keyframes sp-draw { to { stroke-dashoffset:0; } }
+  .splash .sp-word { font-size:clamp(76px, 24vw, 128px); text-align:center; }
+  .sp-tag { font-size:13px; font-weight:800; letter-spacing:.5em; text-transform:uppercase; color:var(--mute); margin-right:-.5em; animation:sp-fade .6s ease 1.15s both; }
+  @keyframes sp-fade { from { opacity:0; translate:0 10px; } }
+  .splash .sp-word, .sp-tag { transition:opacity .3s, translate .4s ease-in; }
+  .splash.zoom .sp-word, .splash.zoom .sp-tag { opacity:0; translate:0 60px; }
+  .splash.zoom .sp-c:not(:last-child) { translate:var(--fly) 0; rotate:calc(var(--r) * 4); }
+  .splash.zoom svg { opacity:0; }
+  .splash.open { background:var(--lime); -webkit-mask:radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px)); mask:radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px)); }
+  .splash.open > * { visibility:hidden; }
+
   /* test report (?test) */
   .tests { position:fixed; inset:auto 12px calc(12px + env(safe-area-inset-bottom)); z-index:60; max-width:536px; margin:0 auto; background:var(--fg); color:var(--bg); border-radius:22px; padding:16px 18px; font-size:14px; max-height:70vh; overflow:auto; }
   .tests b { font-family:var(--display); font-weight:400; font-size:28px; display:block; }
@@ -333,6 +359,41 @@
 </style>
 </head>
 <body>
+  <!-- opening: the icon's three cards drop in, the name rises, the lime card swallows the screen, then an iris opens onto the app -->
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="sp-stack">
+      <i class="sp-c" style="--c:#FF4D00;--r:-16deg;--x:-24px;--y:4px;--d:0ms;--fly:-130vw"></i>
+      <i class="sp-c" style="--c:#FF2E88;--r:-7deg;--x:-10px;--y:0px;--d:110ms;--fly:130vw"></i>
+      <i class="sp-c" style="--c:#C6FF00;--r:5deg;--x:10px;--y:-3px;--d:220ms"><svg viewBox="-100 -132 200 264"><polyline points="-62,-56 -32,62 0,-8 32,62 62,-56"/></svg></i>
+    </div>
+    <div class="big sp-word"><span class="w" style="--d:620ms"><span class="l" style="--i:0">W</span><span class="l" style="--i:1">i</span><span class="l" style="--i:2">s</span><span class="l" style="--i:3">h</span></span><span class="w accent" style="--d:760ms"><span class="l" style="--i:0">l</span><span class="l" style="--i:1">i</span><span class="l" style="--i:2">s</span><span class="l" style="--i:3">t</span></span></div>
+    <div class="sp-tag">Planner</div>
+  </div>
+  <script>
+  (() => {
+    const sp = document.getElementById('splash');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return sp.remove();
+    let done = false, timer;
+    const start = () => { if (done) return; sp.classList.add('run'); timer = setTimeout(exit, 1950); };
+    Promise.race([document.fonts.load('400 1em Anton'), new Promise(r => setTimeout(r, 900))]).then(start, start); // never wait long for the font
+    sp.addEventListener('click', () => exit()); // tap to skip
+    async function exit() {
+      if (done) return; done = true; clearTimeout(timer);
+      sp.classList.add('run', 'zoom');
+      const lime = sp.querySelector('.sp-c:last-child'), b = lime.getBoundingClientRect();
+      const s = Math.hypot(innerWidth, innerHeight) / Math.min(b.width, b.height) * 1.4;
+      await lime.animate([{ transform: getComputedStyle(lime).transform, borderRadius: '24px' }, { transform: `translate(0, 0) rotate(0deg) scale(${s})`, borderRadius: '0px' }],
+        { duration: 520, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' }).finished;
+      sp.classList.add('open');
+      if (typeof show === 'function') show(current); // replay the screen's own entrance under the iris
+      try {
+        await sp.animate([{ '--hole': '0px' }, { '--hole': Math.hypot(innerWidth, innerHeight) / 2 + 40 + 'px' }],
+          { duration: 720, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' }).finished;
+      } catch {}
+      sp.remove();
+    }
+  })();
+  </script>
   <!-- PLAN -->
   <section class="view" id="view-plan" aria-label="Plan">
     <div class="top">
@@ -846,7 +907,8 @@ function renderMoney() {
   }).reverse().join('')
     : `<span class="ghost" aria-hidden="true">None yet</span><p class="ci-hint">Change “In savings right now” or answer the payday prompt, and it’s logged here.</p>`;
 }
-const fillRange = r => r.style.setProperty('--pct', (r.value - r.min) / (r.max - r.min) * 100 + '%');
+const fillRange = r => r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min));
+const times = v => `${v}<span class="x-sign">&times;</span>`; // Anton draws × tiny, so set it in the body font
 
 /* ---------- TUNE ---------- */
 const FACTORS = [['excitement', 'Excitement', 'Gut feel: how much you want it'], ['regret', 'Regret', 'Would you regret skipping it in a year?'],
@@ -869,7 +931,7 @@ function renderTune() {
     </div>
     <div class="label">What matters most</div>
     <div class="panel" style="--c:var(--yellow)">
-      ${FACTORS.map(([k, name, q]) => `<label class="w-row"><span><b>${name}</b><br><small class="note">${q}</small></span><output id="w-${k}">${s.weights[k]}&times;</output>
+      ${FACTORS.map(([k, name, q]) => `<label class="w-row"><span><b>${name}</b><br><small class="note">${q}</small></span><output id="w-${k}">${times(s.weights[k])}</output>
         <input type="range" min="0" max="3" step="0.5" value="${s.weights[k]}" data-w="${k}" aria-label="${name} weight"></label>`).join('')}
       <p class="note">Each item scores excitement, regret, annoyance and usage (1 to 5), each times its weight. Cost per use is shown on items but never scored, so experiences aren't pushed aside by gadgets.</p>
     </div>
@@ -896,6 +958,7 @@ function renderTune() {
     </div>`;
   const ok = TEST_RESULTS.every(t => t.ok);
   $('selfcheck').innerHTML = `Planner self-check: ${ok ? 'all ' + TEST_RESULTS.length + ' passed' : '<b class="warn">' + TEST_RESULTS.filter(t => !t.ok).length + ' failed</b>'}. <a href="?test">Details</a>`;
+  $('tuneBody').querySelectorAll('input[type=range]').forEach(fillRange);
 }
 
 /* ---------- ITEM ---------- */
@@ -1312,7 +1375,7 @@ document.addEventListener('input', e => {
   const el = e.target;
   if (el.form === addForm) { setErr(el, ''); return preview(); }
   if (el.id === 'rateRange') { S.settings.monthlySavings = +el.value; return render({ animate:false, silent:true }); }
-  if (el.dataset.w) { S.settings.weights[el.dataset.w] = +el.value; $('w-' + el.dataset.w).innerHTML = el.value + '&times;'; fillRange(el); return render({ animate:false, silent:true }); }
+  if (el.dataset.w) { S.settings.weights[el.dataset.w] = +el.value; $('w-' + el.dataset.w).innerHTML = times(el.value); fillRange(el); return render({ animate:false, silent:true }); }
   if (el.dataset.window != null) { S.settings.saleWaitWindowWeeks = +el.value; $('w-window').textContent = el.value + ' wk'; fillRange(el); return render({ animate:false, silent:true }); }
 });
 
