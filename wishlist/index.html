@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wishlist">
+<meta name="description" content="Plan what to buy first and when, from your monthly savings.">
+<title>Wishlist Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0A0A0A; --fg:#F5F2EA; --mute:#8D8A82; --line:#2B2B2B; --panel:#141414;
+    --lime:#C6FF00; --pink:#FF2E88; --orange:#FF4D00; --cobalt:#2E5BFF; --yellow:#FFD400;
+    --display:'Anton', Impact, 'Arial Narrow', sans-serif;
+    --ease:cubic-bezier(.2,.9,.2,1.05);
+    color-scheme:dark;
+  }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+  html { background:var(--bg); touch-action:manipulation; }
+  body { font-family:'Inter Tight', system-ui, sans-serif; color:var(--fg); background:var(--bg);
+         padding:env(safe-area-inset-top) 38px calc(40px + env(safe-area-inset-bottom)); max-width:560px; margin:0 auto; overflow-x:hidden; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; border:0; background:none; }
+  a { color:inherit; }
+  .view[hidden] { display:none; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  /* ---- big headlines ---- */
+  .big { font-family:var(--display); font-weight:400; text-transform:uppercase; line-height:.86; letter-spacing:-.01em; font-size:clamp(84px, 30vw, 172px); overflow-wrap:anywhere; }
+  .big .w { display:block; overflow:hidden; }
+  .big .l { display:inline-block; animation:rise .8s var(--ease) both; animation-delay:calc(var(--i) * 35ms + var(--d, 0ms)); }
+  .accent { color:var(--lime); } .warn { color:var(--pink); } .hot { color:var(--orange); } .cool { color:#7F9BFF; } .sun { color:var(--yellow); }
+  @keyframes rise { from { transform:translateY(105%) rotate(4deg); } }
+  .head { padding:24px 0 26px; }
+  .head p { color:var(--mute); font-size:17px; margin-top:14px; max-width:30ch; }
+  .head p b { color:var(--fg); }
+  .label { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); margin:22px 4px 12px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:14px 0 0; }
+  .chip { white-space:nowrap; min-height:44px; padding:0 16px; border-radius:999px; border:1.5px solid var(--line); display:inline-flex; align-items:center; gap:6px; font-weight:600; transition:transform .15s var(--ease); }
+  .chip:active { transform:scale(.94); }
+  .chip b { color:var(--lime); }
+
+  /* ---- plan cards ---- */
+  .card { position:relative; border-radius:30px; padding:20px 20px 18px; margin-bottom:14px; background:var(--c); color:var(--ink); overflow:hidden; }
+  .card[data-open] { cursor:pointer; }
+  .c-top { display:flex; justify-content:space-between; gap:8px; font-weight:800; font-size:14px; letter-spacing:.06em; text-transform:uppercase; opacity:.75; }
+  .c-month { font-family:var(--display); text-transform:uppercase; font-size:clamp(96px, 34vw, 190px); line-height:.82; margin:10px 0 6px -4px; letter-spacing:-.01em; }
+  .c-name { font-size:24px; font-weight:800; letter-spacing:-.01em; }
+  .c-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:6px; }
+  .c-price { font-family:var(--display); font-size:44px; font-variant-numeric:tabular-nums; }
+  .c-left { font-weight:600; opacity:.8; }
+  .c-acts { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  .c-btn { min-height:44px; padding:0 16px; border-radius:999px; border:2px solid currentColor; font-weight:800; transition:transform .15s var(--ease), background .2s, color .2s; }
+  .c-btn:hover { background:var(--ink); color:var(--c); }
+  .c-btn:active { transform:scale(.93); }
+  .badge { display:inline-flex; align-items:center; min-height:44px; padding:0 14px; border-radius:999px; background:var(--ink); color:var(--c); font-weight:800; font-size:14px; }
+  .badge.alarm { background:var(--bg); color:var(--pink); }
+  .stamp { position:absolute; top:18px; right:-6px; font-family:var(--display); font-size:30px; text-transform:uppercase; padding:6px 16px; background:var(--fg); color:var(--bg); border-radius:10px 0 0 10px; animation:slam .6s var(--ease) both; }
+  .stamp.back { background:var(--lime); }
+  @keyframes slam { from { transform:translateX(110%); } }
+  .skipped { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px; }
+  .skipped button { min-height:44px; padding:0 16px; border-radius:999px; border:1.5px solid var(--line); font-weight:600; text-decoration:line-through; color:var(--mute); }
+  .far { border:2px solid var(--pink); border-radius:30px; padding:20px; margin-bottom:14px; cursor:pointer; }
+  .far h3 { font-family:var(--display); font-weight:400; font-size:44px; text-transform:uppercase; line-height:.9; color:var(--pink); overflow-wrap:anywhere; }
+  .far p { color:var(--mute); margin-top:8px; }
+  .far p b { color:var(--fg); }
+  .alert { border-radius:24px; padding:16px 18px; margin-bottom:12px; background:var(--pink); color:var(--bg); font-weight:600; }
+  .alert b { display:block; font-family:var(--display); font-weight:400; font-size:30px; text-transform:uppercase; line-height:1; margin-bottom:4px; }
+
+  /* payday check-in */
+  .checkin { background:var(--lime); color:var(--bg); border-radius:30px; padding:20px; margin:4px 0 18px; animation:pv-in .55s var(--ease) both; }
+  .checkin small { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; opacity:.7; }
+  .checkin h3 { font-family:var(--display); font-weight:400; font-size:clamp(36px, 11vw, 52px); line-height:.92; text-transform:uppercase; margin:6px 0 10px; }
+  .checkin .in { display:flex; align-items:baseline; gap:6px; border-bottom:3px solid var(--bg); }
+  .checkin .pre { font-family:var(--display); font-size:36px; }
+  .checkin input { flex:1; min-width:0; min-height:60px; border:0; background:none; color:var(--bg); font-family:var(--display); font-size:48px; caret-color:var(--bg); }
+  .checkin input::placeholder { color:rgba(10,10,10,.3); }
+  .checkin input:focus { outline:none; }
+  .checkin .acts { display:flex; gap:8px; margin-top:14px; }
+  .checkin .acts button { min-height:48px; padding:0 20px; border-radius:999px; font-weight:800; border:2px solid var(--bg); }
+  .checkin .acts .solid { background:var(--bg); color:var(--lime); }
+
+  /* ---- list ---- */
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px; }
+  .stat { border-radius:24px; padding:16px; background:var(--panel); border:1.5px solid var(--line); }
+  .stat:first-child { grid-column:1 / -1; background:var(--pink); color:var(--bg); border-color:var(--pink); }
+  .stat b { display:block; font-family:var(--display); font-weight:400; font-size:clamp(36px, 11vw, 64px); line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .stat span { font-size:13px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; opacity:.75; }
+  .row { width:100%; text-align:left; display:grid; grid-template-columns:10px 1fr auto; gap:14px; align-items:center; padding:16px 16px 16px 14px; border-radius:22px; background:var(--panel); margin-bottom:8px; transition:transform .15s var(--ease); }
+  .row:active { transform:scale(.98); }
+  .row i { align-self:stretch; border-radius:6px; background:var(--c); }
+  .row strong { display:block; font-size:19px; letter-spacing:-.01em; overflow-wrap:anywhere; }
+  .row small { color:var(--mute); font-size:14px; }
+  .row .r-when { font-family:var(--display); font-size:34px; text-transform:uppercase; text-align:right; line-height:1; }
+  .row .r-when small { display:block; font-family:'Inter Tight',sans-serif; font-size:13px; }
+  .row.off { opacity:.5; }
+  .empty { color:var(--mute); padding:8px 4px 4px; }
+
+  /* ---- big text boxes (Add, Money) ---- */
+  .field { --fc:var(--orange); position:relative; display:block; margin-bottom:26px; }
+  #view-money .field { --fc:#7F9BFF; }
+  .field > span:first-child { display:block; font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); transition:color .25s; }
+  .field:focus-within > span:first-child { color:var(--fc); }
+  .field .in { display:flex; align-items:baseline; gap:6px; border-bottom:3px solid var(--line); }
+  .field .in::after { content:''; position:absolute; left:0; right:0; bottom:0; height:3px; background:var(--fc); transform:scaleX(0); transform-origin:left; transition:transform .45s var(--ease); }
+  .field:has(.err) .in::after { bottom:26px; }
+  .field:focus-within .in::after { transform:scaleX(1); }
+  .field .pre { font-family:var(--display); font-size:clamp(30px, 9vw, 44px); color:var(--mute); transition:color .25s; }
+  .field:focus-within .pre { color:var(--fc); }
+  .field input { flex:1; min-width:0; min-height:64px; border:0; background:none; padding:6px 0 4px; caret-color:var(--fc); color:var(--fg);
+                 font-family:var(--display); font-size:clamp(40px, 12vw, 60px); line-height:1.1; text-transform:uppercase; font-variant-numeric:tabular-nums; }
+  .field input:focus { outline:none; }
+  .field input::placeholder { color:#333; }
+  .field .err { display:block; font-style:normal; min-height:20px; margin-top:6px; color:var(--pink); font-weight:600; font-size:14px; }
+  .field.bad .in { border-color:var(--pink); }
+  .field.bad .in::after { background:var(--pink); }
+  .field.bad { animation:shake .4s var(--ease); }
+  @keyframes shake { 25% { translate:-8px 0; } 50% { translate:6px 0; } 75% { translate:-3px 0; } }
+
+  /* add: preview card + button */
+  .pv { border-radius:30px; padding:4px 0; margin:0 0 22px; }
+  .pv.on { padding:18px 20px; background:var(--c); color:var(--ink); }
+  .pv.in { animation:pv-in .55s var(--ease) both; }
+  @keyframes pv-in { from { clip-path:inset(0 100% 0 0 round 30px); } to { clip-path:inset(0 0 0 0 round 30px); } }
+  .pv small { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; opacity:.7; }
+  .pv .big { font-size:clamp(80px, 28vw, 150px); }
+  .pv .ghost { display:block; font-family:var(--display); text-transform:uppercase; font-size:clamp(80px, 28vw, 150px); line-height:.9; color:transparent; -webkit-text-stroke:2px #3A3A3A; }
+  .pv p { font-weight:600; margin-top:6px; }
+  .pv .hint { color:var(--mute); margin-top:8px; max-width:28ch; }
+  .go { position:relative; isolation:isolate; overflow:hidden; width:100%; min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:12px;
+        padding:0 10px 0 28px; border-radius:999px; border:2px solid #333; color:var(--mute);
+        font-family:var(--display); font-size:30px; text-transform:uppercase; letter-spacing:.02em; transition:color .35s, border-color .35s, transform .15s var(--ease); }
+  .go::before { content:''; position:absolute; inset:0; z-index:-1; background:var(--orange); transform:scaleX(0); transform-origin:left; transition:transform .55s var(--ease); }
+  .go.ready { color:var(--bg); border-color:var(--orange); }
+  .go.ready::before { transform:scaleX(1); }
+  .go .arr { flex:none; width:56px; height:56px; border-radius:50%; display:grid; place-items:center; background:#1C1C1C; color:var(--mute); transition:background .35s, color .35s, translate .25s var(--ease); }
+  .go.ready .arr { background:var(--bg); color:var(--orange); }
+  .go:hover .arr { translate:4px 0; }
+  .go:active { transform:scale(.97); }
+
+  /* ---- money ---- */
+  .money-card { border-radius:30px; padding:20px; background:var(--cobalt); color:var(--fg); margin-bottom:24px; }
+  .money-card .big-num { font-family:var(--display); font-size:clamp(72px, 26vw, 120px); line-height:1; font-variant-numeric:tabular-nums; }
+  .money-card > span { font-size:13px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; opacity:.8; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:48px; margin:10px 0 2px; background:none; cursor:pointer; --pct:21%; --tr:rgba(10,10,10,.35); }
+  input[type=range]::-webkit-slider-runnable-track { height:16px; border-radius:999px; background:linear-gradient(to right, var(--lime) var(--pct), var(--tr) var(--pct)); }
+  input[type=range]::-moz-range-track { height:16px; border-radius:999px; background:var(--tr); }
+  input[type=range]::-moz-range-progress { height:16px; border-radius:999px; background:var(--lime); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:40px; height:40px; margin-top:-12px; border-radius:50%; background:var(--bg); border:6px solid var(--lime); box-shadow:0 6px 18px rgba(0,0,0,.35); transition:transform .2s var(--ease); }
+  input[type=range]::-moz-range-thumb { width:28px; height:28px; border-radius:50%; background:var(--bg); border:6px solid var(--lime); box-shadow:0 6px 18px rgba(0,0,0,.35); transition:transform .2s var(--ease); }
+  input[type=range]:active::-webkit-slider-thumb { transform:scale(1.3); }
+  input[type=range]:active::-moz-range-thumb { transform:scale(1.3); }
+  input[type=range]:focus { outline:none; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow:0 0 0 4px var(--fg); }
+  .panel input[type=range] { --tr:#262626; height:44px; margin:2px 0; }
+  .ticks { display:flex; justify-content:space-between; font-size:13px; font-weight:800; letter-spacing:.08em; opacity:.7; font-variant-numeric:tabular-nums; }
+  .ticks i { font-style:normal; }
+  .impact { margin-top:14px; padding-top:14px; border-top:1.5px solid rgba(245,242,234,.25); font-weight:600; font-size:17px; }
+  .impact b { font-family:var(--display); font-weight:400; font-size:30px; text-transform:uppercase; color:var(--lime); display:block; line-height:1.05; }
+
+  /* ---- panels + small fields (item details, tune) ---- */
+  .panel { --c2:var(--c, var(--lime)); background:var(--panel); border:1.5px solid var(--line); border-radius:26px; padding:18px; margin-bottom:16px; }
+  .f2 { display:block; margin-bottom:16px; }
+  .f2 > span:first-child, .rq h4 { display:block; font-size:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); }
+  .f2 .in { display:flex; align-items:baseline; gap:4px; border-bottom:2px solid var(--line); transition:border-color .25s; }
+  .f2 .pre { font-weight:800; color:var(--mute); }
+  .f2 input, .f2 select, .f2 textarea { width:100%; min-height:48px; background:none; border:0; border-bottom:2px solid var(--line); padding:8px 0; font-size:19px; font-weight:600; color:var(--fg); border-radius:0; transition:border-color .25s; }
+  .f2 .in input { border:0; }
+  .f2 select { -webkit-appearance:none; appearance:none; background:var(--panel); }
+  .f2 textarea { min-height:90px; resize:vertical; line-height:1.4; }
+  .f2 input:focus, .f2 select:focus, .f2 textarea:focus, .f2 .in:focus-within { outline:none; border-color:var(--c2); }
+  .f2 em { display:block; font-style:normal; color:var(--mute); font-size:13px; margin-top:4px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  .rq { margin-bottom:18px; }
+  .rq p { color:var(--mute); font-size:14px; margin:2px 0 8px; }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button { min-height:44px; min-width:44px; padding:0 14px; border-radius:999px; border:1.5px solid var(--line); font-weight:800; color:var(--mute); transition:background .2s, color .2s, border-color .2s, transform .15s var(--ease); }
+  .seg button:active { transform:scale(.92); }
+  .seg button[aria-pressed="true"] { background:var(--c2); color:var(--ink, var(--bg)); border-color:var(--c2); }
+  .bars { margin-top:6px; }
+  .bar { display:grid; grid-template-columns:92px 1fr 46px; gap:10px; align-items:center; font-size:14px; font-weight:600; padding:5px 0; }
+  .bar i { height:12px; border-radius:6px; background:#232323; position:relative; overflow:hidden; }
+  .bar i b { position:absolute; inset:0 auto 0 0; width:var(--w); background:var(--c2); border-radius:6px; transition:width .5s var(--ease); }
+  .bar span:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  .total { display:flex; justify-content:space-between; align-items:baseline; border-top:1.5px solid var(--line); margin-top:8px; padding-top:10px; }
+  .how { margin-top:12px; }
+  .how summary { min-height:44px; display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--mute); font-weight:600; font-size:15px; list-style:none; }
+  .how summary::-webkit-details-marker { display:none; }
+  .how summary::after { content:'+'; font-family:var(--display); font-size:22px; color:var(--c2); transition:rotate .3s var(--ease); }
+  .how[open] summary::after { rotate:45deg; }
+  .how summary:hover { color:var(--fg); }
+  .how p { color:var(--mute); font-size:14px; margin-top:6px; }
+  .how .sum { color:var(--fg); font-weight:600; font-size:15px; font-variant-numeric:tabular-nums; }
+  .total b { font-family:var(--display); font-weight:400; font-size:40px; }
+  .note { color:var(--mute); font-size:14px; margin-top:6px; }
+
+  /* item screen */
+  .it-card { cursor:default; }
+  .it-card .it-name { font-family:var(--display); text-transform:uppercase; font-size:clamp(46px, 14vw, 84px); line-height:.9; margin:10px 0 8px; overflow-wrap:anywhere; }
+  .hintp { border-radius:22px; padding:14px 16px; margin-bottom:10px; font-weight:600; background:var(--panel); border:1.5px solid var(--line); }
+  .hintp b { display:block; font-family:var(--display); font-weight:400; font-size:28px; text-transform:uppercase; line-height:1.05; margin-bottom:2px; }
+  .hintp.lime { background:var(--lime); color:var(--bg); border-color:var(--lime); }
+  .hintp.orange { background:var(--orange); color:var(--bg); border-color:var(--orange); }
+  .hintp.pink { background:var(--pink); color:var(--bg); border-color:var(--pink); }
+  .it-acts { display:flex; gap:10px; margin:4px 0 6px; flex-wrap:wrap; }
+  .btn { min-height:52px; padding:0 22px; border-radius:999px; font-weight:800; border:2px solid var(--line); transition:transform .15s var(--ease), background .2s; }
+  .btn:active { transform:scale(.95); }
+  .btn.solid { background:var(--c, var(--lime)); color:var(--ink, var(--bg)); border-color:var(--c, var(--lime)); }
+  .btn.small { min-height:44px; padding:0 16px; }
+  .danger { width:100%; min-height:56px; border-radius:999px; border:2px solid var(--pink); color:var(--pink); font-weight:800; margin:8px 0 24px; }
+  .spark { width:100%; height:96px; display:block; margin:6px 0 4px; overflow:visible; }
+  .cis .ghost { display:block; font-family:var(--display); text-transform:uppercase; font-size:clamp(64px, 22vw, 120px); line-height:.9; color:transparent; -webkit-text-stroke:2px #3A3A3A; }
+  .ci-hint { color:var(--mute); margin-top:10px; max-width:30ch; }
+  .ci-row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 0 8px; border-bottom:3px solid var(--line); }
+  .ci-row span { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); }
+  .ci-row small { display:block; font-size:15px; letter-spacing:0; color:var(--lime); margin-top:4px; }
+  .ci-row small.down { color:var(--pink); }
+  .ci-row b { font-family:var(--display); font-weight:400; font-size:clamp(40px, 12vw, 60px); line-height:1.05; font-variant-numeric:tabular-nums; }
+  .ci-row:first-child b { color:#7F9BFF; }
+  /* item details: spec sheet */
+  .spec { margin-top:30px; }
+  .spec-h { font-family:var(--display); font-weight:400; text-transform:uppercase; font-size:clamp(44px, 13vw, 68px); line-height:.9; color:var(--c); margin:34px 0 18px; display:flex; align-items:flex-start; gap:10px; }
+  .spec-h:first-child { margin-top:0; }
+  .spec-h small { font-family:'Inter Tight',sans-serif; font-size:14px; font-weight:800; letter-spacing:.1em; color:var(--mute); padding-top:6px; }
+  .sf { position:relative; display:block; margin-bottom:22px; min-width:0; }
+  .sf > span:first-child { display:block; font-size:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); transition:color .25s; }
+  .sf:focus-within > span:first-child { color:var(--c); }
+  .sf .in { position:relative; display:flex; align-items:center; gap:6px; border-bottom:3px solid var(--line); transition:border-color .25s; }
+  .sf:focus-within .in { border-color:var(--c); }
+  .sf input, .sf .pv { flex:1; min-width:0; min-height:56px; border:0; background:none; padding:6px 0 2px; color:var(--fg); caret-color:var(--c); font-family:var(--display); font-size:clamp(28px, 8vw, 38px); line-height:1.15; text-transform:uppercase; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sf input:focus { outline:none; }
+  .sf input::placeholder { color:#5A5A5A; }
+  .sf .pre, .sf .post { font-family:var(--display); font-weight:400; font-size:clamp(20px, 6vw, 26px); color:var(--mute); flex:none; }
+  .sf.plain input { font-family:'Inter Tight',sans-serif; font-size:19px; font-weight:600; text-transform:none; }
+  .sf textarea { display:block; width:100%; min-height:110px; margin-top:8px; padding:14px 16px; border-radius:20px; border:2px solid var(--line); background:var(--panel); color:var(--fg); font-size:17px; line-height:1.45; resize:vertical; transition:border-color .25s; }
+  .sf textarea:focus { outline:none; border-color:var(--c); }
+  .pick .pv { display:block; font-weight:400; padding-left:4px; margin-left:-4px; color:#5A5A5A; }
+  .pick.set .pv { color:var(--fg); }
+  .pick svg { flex:none; color:var(--mute); transition:color .25s, rotate .3s var(--ease); }
+  .pick:hover svg, .pick:focus-within svg { color:var(--c); rotate:180deg; }
+  .pick .in > input, .pick .in > select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; -webkit-appearance:none; appearance:none; font-size:16px; }
+  .pick .clr { display:none; position:relative; z-index:2; flex:none; min-width:44px; min-height:44px; border-radius:50%; color:var(--mute); font-size:26px; line-height:1; }
+  .pick.set .clr { display:block; }
+  .pick.set svg { display:none; }
+  .grid2 .sf input, .grid2 .sf .pv { font-size:clamp(22px, 6.4vw, 32px); }
+  .pick .clr:hover { color:var(--pink); }
+  .pick:has(input:focus-visible, select:focus-visible) .in { outline:3px solid var(--lime); outline-offset:4px; border-radius:4px; }
+  .sf em { display:block; font-style:normal; color:var(--mute); font-size:13px; margin-top:6px; }
+  .hist-row { display:grid; grid-template-columns:1fr auto 44px; gap:8px; align-items:center; padding:6px 0; border-top:1px solid var(--line); font-size:15px; }
+  .hist-row small { display:block; color:var(--mute); font-size:13px; }
+  .hist-row b { font-variant-numeric:tabular-nums; }
+  .x { min-height:44px; min-width:44px; border-radius:50%; color:var(--mute); font-size:22px; line-height:1; }
+  .x:hover { color:var(--pink); }
+  .row-form { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; align-items:end; }
+  .row-form .btn { grid-column:1 / -1; margin-top:4px; }
+
+  /* tune */
+  .sale-row { display:grid; grid-template-columns:1fr auto auto; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+  .sale-row:first-child { border-top:0; }
+  .sale-row small { display:block; color:var(--mute); font-size:13px; }
+  .sale-row input[type=date] { background:none; border:0; border-bottom:2px solid var(--line); padding:4px 0; font-size:15px; min-height:40px; }
+  .sw { -webkit-appearance:none; appearance:none; width:54px; height:32px; border-radius:999px; background:#2A2A2A; position:relative; cursor:pointer; transition:background .25s; flex:none; }
+  .sw::before { content:''; position:absolute; top:4px; left:4px; width:24px; height:24px; border-radius:50%; background:var(--fg); transition:translate .3s var(--ease); }
+  .sw:checked { background:var(--c2); }
+  .sw:checked::before { translate:22px 0; background:var(--bg); }
+  .w-row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 10px; margin-bottom:6px; }
+  .w-row output { font-family:var(--display); font-size:26px; min-width:3ch; text-align:right; }
+  .w-row input { grid-column:1 / -1; }
+  .data-acts { display:flex; flex-wrap:wrap; gap:10px; }
+
+  /* ---- toast ---- */
+  .toast { position:fixed; left:12px; right:12px; top:calc(10px + env(safe-area-inset-top)); z-index:50; max-width:536px; margin:0 auto;
+           background:var(--lime); color:var(--bg); border-radius:22px; padding:14px 18px; font-family:var(--display); font-size:30px; text-transform:uppercase; line-height:1;
+           transform:translateY(-160%); transition:transform .5s var(--ease); pointer-events:none; }
+  .toast.warn { background:var(--pink); }
+  .toast.show { transform:none; }
+  .toast small { display:block; font-family:'Inter Tight',sans-serif; font-size:14px; font-weight:600; text-transform:none; margin-top:4px; opacity:.85; }
+
+  /* ---- edge words: every screen on that side, stacked like book spines ---- */
+  .edge { position:fixed; top:0; bottom:0; z-index:20; width:38px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; --pull:0;
+          animation:edge-in .55s var(--ease) .15s both; }
+  .edge.l { left:max(0px, calc(50vw - 280px)); --o:-1; }
+  .edge.r { right:max(0px, calc(50vw - 280px)); --o:1; }
+  .edge::before { content:''; position:absolute; z-index:-1; top:0; bottom:0; width:calc(100% + var(--pull) * 140px); pointer-events:none; opacity:calc(.2 + var(--pull) * .55);
+                  -webkit-mask:linear-gradient(transparent, #000 25%, #000 75%, transparent); mask:linear-gradient(transparent, #000 25%, #000 75%, transparent); }
+  .edge.r::before { right:0; background:linear-gradient(to left, var(--t), transparent); }
+  .edge.l::before { left:0; background:linear-gradient(to right, var(--t), transparent); }
+  .edge button { writing-mode:vertical-rl; min-width:38px; padding:8px 0; font-family:var(--display); text-transform:uppercase; letter-spacing:.2em; color:var(--c); font-size:16px; opacity:.55; transition:opacity .2s; }
+  .edge.l button { transform:rotate(180deg); }
+  .edge button:first-child { font-size:26px; opacity:1; }
+  .edge button:hover { opacity:1; }
+  .edge span { display:block; }
+  .edge button:first-child span { translate:calc(var(--pull) * -18px) 0; scale:calc(1 + var(--pull) * .3); text-shadow:0 0 18px var(--c); }
+  .edge.settle::before, .edge.settle span { transition:width .35s var(--ease), opacity .35s, translate .35s var(--ease), scale .35s var(--ease); }
+  .edge button:active span { scale:.9; }
+  .edge[hidden] { display:none; }
+  @keyframes edge-in { from { translate:calc(44px * var(--o)) 0; opacity:0; } }
+
+  /* ---- colour burst between screens ---- */
+  .burst { position:fixed; inset:0; z-index:30; pointer-events:none; clip-path:circle(0 at 50% 100%); }
+  html.tabbing::view-transition-old(root), html.tabbing::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
+  html.tabbing .card { view-transition-name:none !important; }
+  ::view-transition-group(*) { animation-duration:.55s; animation-timing-function:var(--ease); }
+
+  /* ---- scroll animations (iOS 26+ / Chrome; older browsers show everything still) ---- */
+  /* entry and exit are timed separately (not one "cover" range) so tall cards still get a strong effect */
+  @supports (animation-timeline: view()) {
+    #cards .card { transform-origin:50% 0; animation:card-in linear both, card-out linear both; animation-timeline:view(), view(); animation-range:entry 0% entry 75%, exit 0% exit 100%; }
+    @keyframes card-in { from { opacity:0; translate:0 180px; } }
+    @keyframes card-out { to { scale:.78; rotate:-3deg; } }
+    .row, .stat, .panel, .hintp, .far, .alert, .money-card, .field, .it-card, .checkin, .ci-row, .cis .ghost, .spec-h, .sf { animation:enter linear both; animation-timeline:view(); animation-range:entry 0% entry 80%; }
+    @keyframes enter { from { opacity:0; translate:0 110px; scale:.88; } }
+    .head h1 { transform-origin:left bottom; animation:hero-out linear both; animation-timeline:view(); animation-range:exit 0% exit 100%; }
+    @keyframes hero-out { to { opacity:0; translate:0 -30%; scale:.8; } }
+  }
+  /* fallback for browsers without scroll timelines (iOS before 26): reveal once on scroll */
+  html.no-sda .rv { opacity:0; translate:0 90px; scale:.92; transition:opacity .6s ease, translate .8s var(--ease), scale .8s var(--ease); }
+  html.no-sda .rv.seen { opacity:1; translate:0 0; scale:1; }
+
+  /* test report (?test) */
+  .tests { position:fixed; inset:auto 12px calc(12px + env(safe-area-inset-bottom)); z-index:60; max-width:536px; margin:0 auto; background:var(--fg); color:var(--bg); border-radius:22px; padding:16px 18px; font-size:14px; max-height:70vh; overflow:auto; }
+  .tests b { font-family:var(--display); font-weight:400; font-size:28px; display:block; }
+  .tests li { margin:4px 0 0 18px; }
+
+  :focus-visible { outline:3px solid var(--lime); outline-offset:3px; }
+  @media (prefers-reduced-motion:reduce) { *, ::view-transition-group(*) { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+  <!-- PLAN -->
+  <section class="view" id="view-plan" aria-label="Plan">
+    <div class="top">
+      <button class="chip" data-go="money">Saving <b class="rate">S$400</b>/mo</button>
+      <button class="chip" data-go="tune" id="stratChip">Priority first</button>
+    </div>
+    <div id="checkin"></div>
+    <div class="head" id="hero" aria-live="polite"></div>
+    <div id="alerts"></div>
+    <div class="label">The plan</div>
+    <div id="cards"></div>
+    <div id="extra"></div>
+  </section>
+
+  <!-- LIST -->
+  <section class="view" id="view-list" aria-label="Wishlist overview" hidden>
+    <div class="head"><h1 class="big" data-words="The|list" data-cls="|warn"></h1></div>
+    <div class="stats" id="stats"></div>
+    <div id="rows"></div>
+  </section>
+
+  <!-- ADD -->
+  <section class="view" id="view-add" aria-label="Add a wish" hidden>
+    <div class="head"><h1 class="big" data-words="New|wish" data-cls="|hot"></h1><p>Just a name and a price. Fill in the rest later.</p></div>
+    <form id="addForm" novalidate>
+      <label class="field"><span>What is it</span><span class="in"><input name="name" autocomplete="off" placeholder="Sony XM6" maxlength="120" aria-describedby="nameErr"></span><em class="err" id="nameErr" aria-live="polite"></em></label>
+      <label class="field"><span>Price</span><span class="in"><b class="pre">S$</b><input name="price" inputmode="decimal" placeholder="499" aria-describedby="priceErr"></span><em class="err" id="priceErr" aria-live="polite"></em></label>
+      <div class="pv" id="preview" aria-live="polite"></div>
+      <button class="go" id="addGo">Add to plan<span class="arr" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+    </form>
+  </section>
+
+  <!-- MONEY -->
+  <section class="view" id="view-money" aria-label="Money" hidden>
+    <div class="head"><h1 class="big" data-words="Your|money" data-cls="|cool"></h1></div>
+    <div class="money-card">
+      <span>Saving every month</span>
+      <div class="big-num rate">S$400</div>
+      <input type="range" id="rateRange" min="50" max="3000" step="50" value="400" aria-label="Monthly savings">
+      <div class="ticks" aria-hidden="true"><i>S$50</i><i>S$3,000</i></div>
+      <p class="impact" id="impact" aria-live="polite"></p>
+    </div>
+    <label class="field"><span>In savings right now</span><span class="in"><b class="pre">S$</b><input data-s="currentSavings" data-t="num" inputmode="decimal"></span></label>
+    <label class="field"><span>Emergency buffer, never spent</span><span class="in"><b class="pre">S$</b><input data-s="emergencyBuffer" data-t="num" inputmode="decimal"></span></label>
+    <label class="field"><span>Payday, day of the month</span><span class="in"><input data-s="paydayDayOfMonth" data-t="day" inputmode="numeric"></span></label>
+    <div class="label">Balance check-ins</div>
+    <div class="cis" id="checkins"></div>
+  </section>
+
+  <!-- TUNE -->
+  <section class="view" id="view-tune" aria-label="Tune the planner" hidden>
+    <div class="head"><h1 class="big" data-words="Tune|it" data-cls="|sun"></h1><p>How the planner ranks your wants, and when it waits for sales.</p></div>
+    <div id="tuneBody"></div>
+  </section>
+
+  <!-- ITEM -->
+  <section class="view" id="view-item" aria-label="Wish details" hidden><div id="itemBody"></div></section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="burst" id="burst" aria-hidden="true"></div>
+  <nav class="edge l" id="edgeL" aria-label="Screens to the left"></nav>
+  <nav class="edge r" id="edgeR" aria-label="Screens to the right"></nav>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+/* =====================================================================
+   PLANNER: pure functions, no DOM, no storage. Lift this block into Slice.
+   ===================================================================== */
+const planner = (() => {
+  const HORIZON = 36;
+  const USAGE = { daily:5, weekly:4, monthly:3, rarely:2, once:1 };
+  const USES_PER_MONTH = { daily:30, weekly:4.3, monthly:1, rarely:0.25 };
+  const RISING_BONUS = 0.5; // small nudge: buy rising-price items sooner
+  const r2 = n => Math.round(n * 100) / 100;
+  const parseDate = s => { if (!s) return null; const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+  const monthIndex = (start, d) => (d.getFullYear() - start.getFullYear()) * 12 + d.getMonth() - start.getMonth();
+  const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+  function score(it, w) {
+    const parts = {
+      excitement: w.excitement * it.excitement,
+      regret:     w.regret * it.regret,
+      annoyance:  w.annoyance * it.annoyance,
+      usage:      w.usage * (USAGE[it.usage] || 3),
+    };
+    const bonus = it.priceTrend === 'rising' ? RISING_BONUS : 0;
+    return { parts, bonus, total: parts.excitement + parts.regret + parts.annoyance + parts.usage + bonus };
+  }
+
+  // every sale date from the calendar between two dates (inclusive), soonest first
+  function saleDates(cal, from, to) {
+    const out = [], lo = dayStart(from);
+    for (let d = new Date(lo.getFullYear(), lo.getMonth(), 1); d <= to; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      const y = d.getFullYear(), mo = d.getMonth();
+      for (const e of cal || []) {
+        if (e.enabled === false) continue;
+        let day = null;
+        if (e.kind === 'double') day = new Date(y, mo, mo + 1);                       // 1.1, 2.2 ... 12.12
+        else if (e.kind === 'monthly') day = new Date(y, mo, e.day);
+        else if (e.kind === 'yearly' && e.month - 1 === mo) day = new Date(y, mo, e.day);
+        else if (e.kind === 'blackfriday' && mo === 10) {                              // 4th Friday of November
+          const first = new Date(y, 10, 1).getDay();
+          day = new Date(y, 10, 1 + (5 - first + 7) % 7 + 21);
+        } else if (e.kind === 'once' && e.date) {
+          const dd = parseDate(e.date);
+          if (dd.getFullYear() === y && dd.getMonth() === mo) day = dd;
+        }
+        if (day && day >= lo && day <= to) out.push({ name: e.kind === 'double' ? `${mo + 1}.${mo + 1}` : e.name, date: day });
+      }
+    }
+    return out.sort((a, b) => a.date - b.date);
+  }
+  const nextSale = (cal, from, weeks) => saleDates(cal, from, new Date(from.getTime() + weeks * 7 * 864e5))[0] || null;
+
+  /* Month-by-month simulation (handover 5.3).
+     input: { items, settings, start (1st of first month), today, firstPayday (does month 0 still get a payday?) } */
+  function plan({ items, settings: s, start, today = start, firstPayday = true }) {
+    const mi = d => monthIndex(start, d);
+    const payday = m => new Date(start.getFullYear(), start.getMonth() + m, Math.min(s.paydayDayOfMonth, 28)); // shortcut: payday capped at the 28th so every month has it
+    const live = items.filter(i => i.status === 'wish');
+    const liveIds = new Set(live.map(i => i.id));
+    const byId = new Map(live.map(i => [i.id, i]));
+    const fixed = new Map(), missed = [];   // fixed: dated (buy-by) and locked items -> month
+    for (const i of live) {
+      if (i.expiry && i.expiry.buyBy) {
+        const m = mi(parseDate(i.expiry.buyBy));   // shortcut: buys in the buy-by month even if the date is before that month's payday
+        if (m < 0) missed.push(i.id); else fixed.set(i.id, { m, kind:'dated' });
+      } else if (i.lockedMonth) fixed.set(i.id, { m: Math.max(0, mi(parseDate(i.lockedMonth))), kind:'locked' });
+    }
+    const flex = live.filter(i => !fixed.has(i.id) && !missed.includes(i.id));
+    const sc = new Map(live.map(i => [i.id, score(i, s.weights).total]));
+    const depsOk = (i, bought) => (i.dependsOn || []).every(d => !liveIds.has(d) || bought[d] != null);
+    const order = s.strategy === 'quickwins'
+      ? (a, b) => sc.get(b.id) / Math.max(b.price, 1) - sc.get(a.id) / Math.max(a.price, 1)
+      : (a, b) => sc.get(b.id) - sc.get(a.id) || a.price - b.price;
+
+    // sale timing (5.5): wait for a sale inside the window, planning with the estimated sale price
+    const timing = (i, m) => {
+      if (i.priceTrend !== 'sale-sensitive') return { m, price: i.price };
+      const from = m === 0 && today > payday(0) ? today : payday(m);
+      const sale = nextSale(s.saleCalendar, from, s.saleWaitWindowWeeks);
+      if (!sale) return { m, price: i.price };
+      return { m: Math.max(m, mi(sale.date)), price: r2(i.price * (1 - (i.expectedSaleDiscount ?? 0.1))), estimate: true, sale: sale.name };
+    };
+
+    let bal = r2(s.currentSavings - s.emergencyBuffer); // the buffer is never spendable
+    const bought = {}, info = {}, rows = [], waiting = new Map();
+    for (let m = 0; m < HORIZON; m++) {
+      if (m > 0 || firstPayday) bal = r2(bal + s.monthlySavings);
+      const buys = [];
+      const buy = (i, price, extra = {}) => { bal = r2(bal - price); bought[i.id] = m; info[i.id] = { m, price, ...extra }; buys.push(i.id); };
+
+      // 1 + 2: locked and dated items happen in their month no matter what; flag a shortfall
+      for (const [id, f] of fixed) if (f.m === m) { const i = byId.get(id); buy(i, i.price, { kind: f.kind, short: bal < i.price ? r2(i.price - bal) : 0 }); }
+
+      // 3: money to keep for future fixed items (backward pass: worst cumulative gap), plus items waiting for a sale
+      const reserve = () => {
+        const fut = [...fixed].filter(([id, f]) => f.m > m && bought[id] == null).map(([id, f]) => ({ m: f.m, price: byId.get(id).price })).sort((a, b) => a.m - b.m);
+        let cum = 0, need = 0;
+        for (const f of fut) { cum += f.price; need = Math.max(need, cum - s.monthlySavings * (f.m - m)); }
+        for (const w of waiting.values()) need += w.price;
+        return need;
+      };
+
+      // sale waits that land this month
+      for (const [id, w] of [...waiting]) if (w.m === m) {
+        waiting.delete(id);
+        if (bal - reserve() >= w.price) buy(byId.get(id), w.price, { estimate: true, sale: w.sale });
+      }
+
+      // 4: flexible items share what's left, by strategy
+      for (let changed = true; changed;) {
+        changed = false;
+        const cands = flex.filter(i => bought[i.id] == null && !waiting.has(i.id) && depsOk(i, bought)).sort(order);
+        for (const i of cands) {
+          const t = timing(i, m);
+          if (bal - reserve() >= t.price) {
+            if (t.m > m) waiting.set(i.id, t); else buy(i, t.price, t.estimate ? { estimate: true, sale: t.sale } : {});
+            changed = true; break;
+          }
+          if (s.strategy !== 'quickwins') break; // priority first: save up for this one, cheaper ones wait
+        }
+      }
+      rows.push({ m, date: payday(m), buys, bal });
+    }
+    const unreachable = live.filter(i => bought[i.id] == null && !missed.includes(i.id)).map(i => i.id);
+    return { bought, info, rows, unreachable, missed, scores: sc };
+  }
+
+  // smallest monthly rate (to S$10) that gets this item into the plan, or null
+  function neededRate(input, id) {
+    const ok = r => plan({ ...input, settings: { ...input.settings, monthlySavings: r } }).bought[id] != null;
+    let lo = input.settings.monthlySavings, hi = Math.max(lo * 2, 100);
+    if (ok(lo)) return lo;
+    while (!ok(hi)) { lo = hi; hi *= 2; if (hi > 1e6) return null; }
+    while (hi - lo > 10) { const mid = (lo + hi) / 2; if (ok(mid)) hi = mid; else lo = mid; }
+    return Math.ceil(hi / 10) * 10;
+  }
+
+  // information only (5.6): never part of the score
+  function costPerUse(it) {
+    if (it.usage === 'once') return { per: it.price, uses: 1 };
+    if (!it.lifespanMonths || !USES_PER_MONTH[it.usage]) return null;
+    const uses = USES_PER_MONTH[it.usage] * it.lifespanMonths;
+    return { per: it.price / uses, uses: Math.round(uses) };
+  }
+
+  return { HORIZON, USAGE, score, plan, neededRate, saleDates, nextSale, costPerUse, monthIndex, parseDate };
+})();
+
+/* =====================================================================
+   STORE: shape, defaults, localStorage, JSON backup
+   ===================================================================== */
+const KEY = 'wishlist-planner/v1';
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const uid = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const shortTag = name => String(name || '').trim().split(/\s+/)[0].slice(0, 10) || 'Wish';
+
+const defaultSettings = () => ({
+  monthlySavings: 400, paydayDayOfMonth: 25, currentSavings: 0, emergencyBuffer: 0,
+  strategy: 'priority', weights: { excitement:1, regret:1, annoyance:1, usage:1 },
+  saleWaitWindowWeeks: 6,
+  saleCalendar: [
+    { id:'double',  kind:'double',      name:'Shopee / Lazada double-day (1.1 to 12.12)', enabled:true },
+    { id:'payday',  kind:'monthly',     name:'Payday sales', day:25, enabled:true },
+    { id:'bf',      kind:'blackfriday', name:'Black Friday / Cyber Monday', enabled:true },
+    { id:'prime',   kind:'yearly',      name:'Amazon Prime Day', month:7, day:15, enabled:true },
+    { id:'gss',     kind:'once',        name:'Great Singapore Sale', date:null, enabled:true },
+  ],
+  checkinDismissed: null,
+});
+
+function seedState() {
+  const t = iso(new Date());
+  return normalize({ items: [
+    { id:'psu', name:'Lian Li SX1000P Platinum 1000W', tag:'PSU', category:'PC', price:205, shop:'Dynacore',
+      excitement:2, regret:2, annoyance:2, usage:'daily', lifespanMonths:84, priceTrend:'stable',
+      notes:'Alternative: Corsair RM850e at S$179 (Dynacore). Sim Lim price list from 26-27 Nov 2026, re-quote before buying.',
+      priceHistory:[{ date:'2026-11-27', price:205, shop:'Dynacore', note:'Sim Lim price list' }], c:0 },
+    { id:'gpu', name:'RTX 5070 Ti 16GB', tag:'GPU', category:'PC', price:1629, shop:'Bizgram (Palit, not yet confirmed)',
+      excitement:5, regret:4, annoyance:5, usage:'daily', lifespanMonths:60, priceTrend:'rising', dependsOn:['psu'],
+      notes:'Needs the new PSU first. Alternative: Gigabyte Windforce SFF at S$1,898 (Dynacore). Budget pick: RTX 5060 Ti 16GB at S$1,129. Minecraft with shaders is choppy on the current card.',
+      priceHistory:[{ date:'2026-11-27', price:1629, shop:'Bizgram', note:'Sim Lim price list' }], c:3 },
+    { id:'gig', name:'Concert (sample, delete me)', tag:'Gig', category:'Experience', price:250,
+      excitement:4, regret:5, annoyance:1, usage:'once', priceTrend:'stable',
+      expiry:{ buyBy:'2027-02-10', eventDate:'2027-03-14' }, sample:true,
+      notes:'A sample so the trade-off view has something to show. Delete it any time.',
+      priceHistory:[{ date:t, price:250, shop:'', note:'Sample' }], c:2 },
+  ], settings: defaultSettings(), checkIns: [] });
+}
+
+// trust boundary: everything from storage or an imported file goes through here
+function normalize(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('This is not a Wishlist Planner backup.');
+  const src = raw.state && typeof raw.state === 'object' ? raw.state : raw;
+  if (!Array.isArray(src.items)) throw new Error('This backup has no wishlist in it.');
+  const num = (v, d) => (v === '' || v == null || !isFinite(+v)) ? d : +v;
+  const str = v => v == null ? '' : String(v).slice(0, 2000);
+  const date = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  const month = v => /^\d{4}-\d{2}$/.test(v) ? v : null;
+  const rating = (v, d) => Math.min(5, Math.max(1, Math.round(num(v, d))));
+  const one = (v, list, d) => list.includes(v) ? v : d;
+  const d = defaultSettings(), s = src.settings && typeof src.settings === 'object' ? src.settings : {};
+  const w = s.weights || {};
+  const settings = {
+    monthlySavings: Math.max(0, num(s.monthlySavings, d.monthlySavings)),
+    paydayDayOfMonth: Math.min(31, Math.max(1, Math.round(num(s.paydayDayOfMonth, d.paydayDayOfMonth)))),
+    currentSavings: num(s.currentSavings, 0),
+    emergencyBuffer: Math.max(0, num(s.emergencyBuffer, 0)),
+    strategy: one(s.strategy, ['priority', 'quickwins'], 'priority'),
+    weights: { excitement: num(w.excitement, 1), regret: num(w.regret, 1), annoyance: num(w.annoyance, 1), usage: num(w.usage, 1) },
+    saleWaitWindowWeeks: Math.max(0, num(s.saleWaitWindowWeeks, 6)),
+    saleCalendar: (Array.isArray(s.saleCalendar) ? s.saleCalendar : d.saleCalendar).filter(e => e && typeof e === 'object').map(e => ({
+      id: str(e.id) || uid(), kind: one(e.kind, ['double', 'monthly', 'yearly', 'blackfriday', 'once'], 'once'), name: str(e.name).slice(0, 80) || 'Sale',
+      day: e.day == null ? null : num(e.day, null), month: e.month == null ? null : num(e.month, null), date: date(e.date), enabled: e.enabled !== false })),
+    checkinDismissed: date(s.checkinDismissed),
+  };
+  const items = src.items.filter(i => i && typeof i === 'object' && str(i.name).trim()).map((i, idx) => ({
+    id: str(i.id) || uid(), name: str(i.name).trim().slice(0, 120), tag: str(i.tag).trim().slice(0, 12) || shortTag(i.name),
+    category: str(i.category).slice(0, 40), price: Math.max(0, num(i.price, 0)), shop: str(i.shop).slice(0, 120),
+    links: Array.isArray(i.links) ? i.links.map(str).filter(Boolean).slice(0, 5) : [],
+    excitement: rating(i.excitement, 3), regret: rating(i.regret, 3), annoyance: rating(i.annoyance, 1),
+    usage: one(i.usage, Object.keys(planner.USAGE), 'monthly'),
+    lifespanMonths: num(i.lifespanMonths, null), priceTrend: one(i.priceTrend, ['rising', 'stable', 'sale-sensitive'], 'stable'),
+    expectedSaleDiscount: Math.min(0.9, Math.max(0, num(i.expectedSaleDiscount, 0.1))), targetPrice: num(i.targetPrice, null),
+    dependsOn: Array.isArray(i.dependsOn) ? i.dependsOn.map(str) : [],
+    expiry: { buyBy: date(i.expiry && i.expiry.buyBy), eventDate: date(i.expiry && i.expiry.eventDate) },
+    lockedMonth: month(i.lockedMonth), pot: i.pot == null ? null : str(i.pot),
+    priceHistory: Array.isArray(i.priceHistory) ? i.priceHistory.filter(h => h && date(h.date) && isFinite(+h.price)).map(h => ({ date: h.date, price: +h.price, shop: str(h.shop).slice(0, 120), note: str(h.note).slice(0, 200) })) : [],
+    status: one(i.status, ['wish', 'bought', 'dropped'], 'wish'), boughtDate: date(i.boughtDate), boughtPrice: num(i.boughtPrice, null),
+    notes: str(i.notes), c: Math.max(0, Math.round(num(i.c, idx))), sample: !!i.sample,
+  }));
+  const checkIns = (Array.isArray(src.checkIns) ? src.checkIns : []).filter(c => c && date(c.date) && isFinite(+c.balance)).map(c => ({ date: c.date, balance: +c.balance }));
+  return { version: 1, settings, items, checkIns };
+}
+const exportJSON = st => JSON.stringify({ app:'wishlist-planner', version:1, exportedAt:new Date().toISOString(), state:st }, null, 2);
+
+/* =====================================================================
+   SELF-CHECK: handover section 8. Runs on every load; ?test shows the report.
+   ===================================================================== */
+const TEST_RESULTS = (() => {
+  const out = [], check = (name, ok) => out.push({ name, ok: !!ok });
+  const base = { ...defaultSettings(), saleCalendar: [] };
+  const start = new Date(2027, 0, 1);
+  const item = o => normalize({ items:[{ name:'x', ...o }] }).items[0];
+  const psu = item({ id:'psu', price:205, excitement:2, regret:2, annoyance:2, usage:'daily' });
+  const gpu = item({ id:'gpu', price:1629, excitement:5, regret:4, annoyance:5, usage:'daily', priceTrend:'rising', dependsOn:['psu'] });
+  const gig = item({ id:'gig', price:250, excitement:4, regret:5, usage:'once', expiry:{ buyBy:'2027-02-10' } });
+  const run = (items, s = base, firstPayday = true) => planner.plan({ items, settings:s, start, firstPayday });
+
+  const a = run([psu, gpu]);
+  check('Without the concert: PSU in Jan (S$195 left), GPU in May (S$166 left)', a.bought.psu === 0 && a.rows[0].bal === 195 && a.bought.gpu === 4 && a.rows[4].bal === 166);
+  const b = run([psu, gpu, gig]);
+  check('With the concert: PSU Jan, concert Feb (S$345 left), GPU Jun (S$316 left)', b.bought.psu === 0 && b.bought.gig === 1 && b.rows[1].bal === 345 && b.bought.gpu === 5 && b.rows[5].bal === 316);
+  check('Trade-off: the concert moves the GPU +1 month', b.bought.gpu - a.bought.gpu === 1);
+  const cheapGpu = { ...gpu, price:100 }, dearPsu = { ...psu, price:1000 };
+  const c = run([dearPsu, cheapGpu]);
+  check('Dependencies: the GPU is never before the PSU, even when it scores higher and costs less', c.bought.gpu >= c.bought.psu);
+  const d = run([psu, gpu], { ...base, currentSavings:2000, emergencyBuffer:2000 }, false);
+  check('Emergency buffer: S$2,000 saved, S$2,000 buffer, nothing bought until new savings arrive', d.rows[0].buys.length === 0 && d.bought.psu === 1);
+  const huge = item({ id:'car', price:30000 });
+  const e = run([huge]), need = planner.neededRate({ items:[huge], settings:base, start, firstPayday:true }, 'car');
+  check(`Unreachable: S$30,000 not reachable at S$400/mo; reachable at S$${need}/mo`, e.unreachable.includes('car') && need && run([huge], { ...base, monthlySavings:need }).bought.car != null);
+  const sale = item({ id:'sale', price:500, priceTrend:'sale-sensitive', expectedSaleDiscount:0.1 });
+  const f = run([sale], { ...base, saleCalendar:[{ kind:'once', name:'Test sale', date:'2027-03-15', enabled:true }] });
+  check('Sale timing: affordable in Feb, waits for the 15 Mar sale, planned at the S$450 estimate', f.bought.sale === 2 && f.info.sale.price === 450 && f.info.sale.estimate);
+  const big = item({ id:'big', price:1000, excitement:5, regret:5 }), small = item({ id:'small', price:100, excitement:1, regret:1 });
+  const g1 = run([big, small]), g2 = run([big, small], { ...base, strategy:'quickwins' });
+  check('Strategies: priority saves for the top item first; quick wins buys the cheap one now', g1.bought.small >= g1.bought.big && g2.bought.small === 0);
+  const st = seedState(); st.checkIns.push({ date:'2027-01-25', balance:812.5 });
+  check('Export and import: a JSON round trip restores the app exactly', JSON.stringify(normalize(JSON.parse(exportJSON(st)))) === JSON.stringify(normalize(st)));
+  let threw = false; try { normalize({ nope:true }); } catch { threw = true; }
+  check('Import refuses a file that is not a backup', threw);
+  out.forEach(t => console.assert(t.ok, 'Self-check failed:', t.name));
+  return out;
+})();
+
+/* =====================================================================
+   APP STATE + PERSISTENCE
+   ===================================================================== */
+let S;
+try {
+  const raw = localStorage.getItem(KEY);
+  S = raw ? normalize(JSON.parse(raw)) : seedState();
+} catch (err) {
+  // keep the unreadable data aside instead of overwriting it, then start fresh
+  try { const raw = localStorage.getItem(KEY); if (raw) localStorage.setItem(KEY + '/unreadable-' + Date.now(), raw); } catch {}
+  S = seedState();
+  setTimeout(() => toastMsg('Saved data unreadable', 'Started fresh. The old data is kept aside in this browser.', true), 600);
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch { toastMsg('Not saved', 'This browser would not store the data. Export a backup from Tune.', true); }
+}
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+const PALETTE = [['#FF4D00','#0A0A0A'], ['#C6FF00','#0A0A0A'], ['#FF2E88','#0A0A0A'], ['#2E5BFF','#F5F2EA'], ['#00E0B8','#0A0A0A'], ['#FFD400','#0A0A0A']];
+// [burst colour, ink, name, edge-word colour]
+const TABS = { plan:['#C6FF00','#0A0A0A','Plan'], list:['#FF2E88','#0A0A0A','List'], add:['#FF4D00','#0A0A0A','Add'], money:['#2E5BFF','#F5F2EA','Money','#7F9BFF'], tune:['#FFD400','#0A0A0A','Tune'] };
+const ORDER = ['add', 'plan', 'list', 'money', 'tune'];
+const ui = { skipped: new Set(), item: null, back: 'plan' };
+const NOW = new Date();
+const START = new Date(NOW.getFullYear(), NOW.getMonth(), 1);
+const $ = id => document.getElementById(id);
+const mon = (m, style = 'short') => new Date(START.getFullYear(), START.getMonth() + m, 1).toLocaleString('en-SG', { month: style });
+const yr = m => START.getFullYear() + Math.floor((START.getMonth() + m) / 12);
+const fmt = n => (n < 0 ? '-' : '') + 'S$' + Math.abs(Math.round(n)).toLocaleString('en-SG');
+const fmtc = n => 'S$' + (+n).toLocaleString('en-SG', { maximumFractionDigits: 2 });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+const safeUrl = u => /^https?:\/\//i.test(u) ? u : null;
+const niceDate = s => { const d = planner.parseDate(s); return d ? d.toLocaleDateString('en-SG', { day:'numeric', month:'short', year:'numeric' }) : ''; };
+const col = it => PALETTE[it.c % PALETTE.length];
+const letters = (w, cls = '', delay = 0) => `<span class="w ${cls}" style="--d:${delay}ms">${[...String(w)].map((ch, i) => `<span class="l" style="--i:${i}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('')}</span>`;
+const bigWords = (words, cls = []) => words.map((w, i) => letters(w, cls[i] || '', i * 90)).join('');
+const parseMoney = v => parseFloat(String(v).replace(/[,\s$]|S\$/gi, ''));
+const find = id => S.items.find(i => i.id === id);
+
+function planInput(extra = []) {
+  const t = new Date();
+  return { items: [...S.items.filter(i => !ui.skipped.has(i.id)), ...extra], settings: S.settings, start: START, today: t,
+           firstPayday: t.getDate() < Math.min(S.settings.paydayDayOfMonth, 28) };
+}
+const wishes = () => S.items.filter(i => i.status === 'wish' && !ui.skipped.has(i.id));
+const topGoal = p => wishes().filter(i => !(i.expiry && i.expiry.buyBy) && !p.missed.includes(i.id)).sort((a, b) => p.scores.get(b.id) - p.scores.get(a.id) || b.price - a.price)[0];
+
+let P = null, prev = null, heroKey = '', current = 'plan', busy = false;
+
+function render({ animate = true, silent = false } = {}) {
+  P = planner.plan(planInput());
+  const moves = prev && !silent ? Object.keys(P.bought).filter(id => prev[id] != null && prev[id] !== P.bought[id]).map(id => ({ it: find(id), d: P.bought[id] - prev[id], from: prev[id] })).filter(x => x.it) : [];
+  const draw = () => drawPlan(moves);
+  if (animate && prev && document.startViewTransition && current === 'plan' && !busy) document.startViewTransition(draw).finished.catch(() => {}); else draw(); // a skipped or timed-out transition still runs draw
+  renderList(); renderMoney();
+  if (current === 'item') renderItemLive();
+  if (current === 'add') preview();
+  if (moves.length) { const b = moves.reduce((a, c) => Math.abs(c.d) > Math.abs(a.d) ? c : a); toastMsg(`${b.it.tag} ${b.d > 0 ? '+' : ''}${b.d} month${Math.abs(b.d) > 1 ? 's' : ''}`, `${b.it.name}: ${mon(b.from, 'long')} → ${mon(b.from + b.d, 'long')}`, b.d > 0); }
+  if (!silent) prev = P.bought;
+}
+
+/* ---------- PLAN ---------- */
+function checkinDue() {
+  const t = new Date(), pd = new Date(t.getFullYear(), t.getMonth(), Math.min(S.settings.paydayDayOfMonth, 28));
+  if (t < pd) return null;
+  const last = S.checkIns[S.checkIns.length - 1];
+  if (last && planner.parseDate(last.date) >= pd) return null;
+  if (S.settings.checkinDismissed === iso(pd)) return null;
+  return pd;
+}
+
+function drawPlan(moves) {
+  const p = P, goal = topGoal(p);
+  document.querySelectorAll('.rate').forEach(el => el.textContent = fmt(S.settings.monthlySavings));
+  $('stratChip').textContent = S.settings.strategy === 'quickwins' ? 'Quick wins' : 'Priority first';
+
+  // payday check-in
+  const due = checkinDue();
+  $('checkin').innerHTML = !due ? '' : `<form class="checkin" id="checkinForm"><small>Payday check-in</small><h3>How much is in your savings now?</h3>
+    <label class="in"><span class="sr">Savings balance</span><b class="pre" aria-hidden="true">S$</b><input name="bal" inputmode="decimal" placeholder="${Math.round(S.settings.currentSavings + S.settings.monthlySavings)}" required></label>
+    <div class="acts"><button class="solid">Update the plan</button><button type="button" data-act="dismiss-checkin">Not now</button></div></form>`;
+
+  // hero
+  const when = goal ? p.bought[goal.id] : undefined;
+  const key = goal ? goal.id + ':' + when : 'none';
+  if (key !== heroKey) {
+    heroKey = key;
+    const planned = Object.keys(p.bought).length;
+    $('hero').innerHTML = !goal ? `<h1 class="big">${bigWords(['All', 'clear'], ['', 'accent'])}</h1><p>Nothing waiting. Swipe right or tap Add for a new wish.</p>`
+      : when == null ? `<h1 class="big">${bigWords([goal.tag, 'out of', 'reach'], ['', '', 'warn'])}</h1><p>Not reachable in 3 years at <b>${fmt(S.settings.monthlySavings)}</b> a month.</p>`
+      : `<h1 class="big">${bigWords([goal.tag, 'in', mon(when, 'long')], ['', '', 'accent'])}</h1><p><b>${when === 0 ? 'This month' : when === 1 ? 'Next month' : when + ' months away'}</b>. ${planned} thing${planned === 1 ? '' : 's'} planned, ${fmt(S.settings.monthlySavings)} a month.</p>`;
+  }
+
+  // alerts: missed deadlines, money short for fixed items
+  const alerts = [];
+  for (const id of p.missed) { const it = find(id); alerts.push(`<div class="alert"><b>Missed: ${esc(it.tag)}</b>${esc(it.name)} had to be bought by ${niceDate(it.expiry.buyBy)}. Drop it or change the date.</div>`); }
+  for (const [id, inf] of Object.entries(p.info)) if (inf.short > 0) { const it = find(id); alerts.push(`<div class="alert"><b>At risk: ${esc(it.tag)}</b>${fmt(inf.short)} short for ${esc(it.name)} in ${mon(inf.m, 'long')}. Save more, or skip something before it.</div>`); }
+  $('alerts').innerHTML = alerts.join('');
+
+  // one card per purchase
+  let n = 0;
+  $('cards').innerHTML = p.rows.flatMap(r => r.buys.map((id, k) => {
+    const it = find(id), inf = p.info[id], [c, ink] = col(it); n++;
+    const mv = moves.find(x => x.it.id === id);
+    const left = r.bal + r.buys.slice(k + 1).reduce((s, x) => s + p.info[x].price, 0);
+    const badges = [
+      inf.kind === 'dated' ? `<span class="badge">Buy by ${niceDate(it.expiry.buyBy).replace(/ \d{4}$/, '')}</span>` : '',
+      inf.kind === 'locked' ? `<span class="badge">Locked</span>` : '',
+      inf.estimate ? `<span class="badge">${esc(inf.sale)} sale, estimate</span>` : '',
+      inf.short > 0 ? `<span class="badge alarm">${fmt(inf.short)} short</span>` : '',
+      it.targetPrice != null && it.price <= it.targetPrice ? `<span class="badge">Target hit</span>` : '',
+    ].join('');
+    return `<article class="card" data-open="${esc(id)}" tabindex="0" role="button" aria-label="${esc(it.name)}, ${mon(r.m, 'long')}. Open details" style="--c:${c};--ink:${ink};view-transition-name:c-${esc(id)}">
+      <div class="c-top"><span>${String(n).padStart(2, '0')}</span><span>${r.m === 0 ? 'This month' : 'In ' + r.m + ' mo'} &middot; ${yr(r.m)}</span></div>
+      <div class="c-month">${mon(r.m)}</div>
+      <div class="c-name">${esc(it.name)}</div>
+      <div class="c-row"><span class="c-price">${inf.estimate ? '~' : ''}${fmt(inf.price)}</span><span class="c-left">${fmt(left)} left</span></div>
+      <div class="c-acts">${badges}<button class="c-btn" data-skip="${esc(id)}">What if I skip it?</button></div>
+      ${mv ? `<div class="stamp ${mv.d < 0 ? 'back' : ''}">${mv.d > 0 ? '+' : ''}${mv.d} mo</div>` : ''}
+    </article>`;
+  })).join('') || `<p class="empty">Nothing planned yet.</p>`;
+
+  // unreachable + skipped
+  const input = planInput();
+  $('extra').innerHTML =
+    p.unreachable.map(id => { const it = find(id), need = planner.neededRate(input, id); return `<div class="far" data-open="${esc(id)}" tabindex="0" role="button"><h3>${esc(it.tag)} is out of reach</h3>
+      <p>${esc(it.name)}, ${fmt(it.price)}. Not within 3 years at ${fmt(S.settings.monthlySavings)} a month.${need ? ` Reachable at about <b>${fmt(need)} a month</b>.` : ''}</p></div>`; }).join('') +
+    (ui.skipped.size ? `<div class="label">Skipped for now (tap to bring back)</div><div class="skipped">${
+      [...ui.skipped].map(find).filter(Boolean).map(it => `<button data-restore="${esc(it.id)}">${esc(it.name)}</button>`).join('')}</div>` : '');
+}
+
+/* ---------- LIST ---------- */
+function renderList() {
+  const live = wishes(), total = live.reduce((s, i) => s + i.price, 0);
+  const last = Math.max(-1, ...Object.values(P.bought));
+  $('stats').innerHTML = `
+    <div class="stat"><span>Everything still wanted</span><b>${fmt(total)}</b></div>
+    <div class="stat"><span>Wishes</span><b>${live.length}</b></div>
+    <div class="stat"><span>All done by</span><b>${last < 0 ? '–' : mon(last) + ' ' + String(yr(last)).slice(2)}</b></div>`;
+  const row = (it, when, sub) => `<button class="row ${it.status !== 'wish' || ui.skipped.has(it.id) ? 'off' : ''}" data-open="${esc(it.id)}" style="--c:${col(it)[0]}"><i></i>
+    <span><strong>${esc(it.name)}</strong><small>${sub}</small></span><span class="r-when">${when}</span></button>`;
+  const planned = S.items.filter(i => P.bought[i.id] != null).sort((a, b) => P.bought[a.id] - P.bought[b.id]);
+  const far = S.items.filter(i => P.unreachable.includes(i.id) || P.missed.includes(i.id));
+  const skipped = S.items.filter(i => i.status === 'wish' && ui.skipped.has(i.id));
+  const bought = S.items.filter(i => i.status === 'bought').sort((a, b) => (b.boughtDate || '').localeCompare(a.boughtDate || ''));
+  const dropped = S.items.filter(i => i.status === 'dropped');
+  const sec = (title, list, fn) => list.length ? `<div class="label">${title}</div>` + list.map(fn).join('') : '';
+  $('rows').innerHTML =
+    sec('Planned', planned, it => { const m = P.bought[it.id]; return row(it, `${mon(m)}<small>${m === 0 ? 'this month' : 'in ' + m + ' mo'}</small>`, fmt(it.price) + (it.category ? ' · ' + esc(it.category) : '')); }) +
+    sec('Out of reach', far, it => row(it, `${P.missed.includes(it.id) ? 'Missed' : 'Far'}<small>${P.missed.includes(it.id) ? 'deadline passed' : 'over 3 years'}</small>`, fmt(it.price))) +
+    sec('Skipped for now', skipped, it => row(it, `Skip<small>what-if</small>`, fmt(it.price))) +
+    sec('Bought', bought, it => row(it, `Got it<small>${it.boughtDate ? niceDate(it.boughtDate) : ''}</small>`, fmt(it.boughtPrice ?? it.price))) +
+    sec('Dropped', dropped, it => row(it, `Nope<small>dropped</small>`, fmt(it.price))) ||
+    `<p class="empty">Your list is empty. Swipe to Add.</p>`;
+}
+
+/* ---------- MONEY ---------- */
+function renderMoney() {
+  const s = S.settings, range = $('rateRange');
+  if (document.activeElement !== range) range.value = s.monthlySavings;
+  fillRange(range);
+  document.querySelectorAll('#view-money [data-s]').forEach(el => { if (document.activeElement !== el) el.value = s[el.dataset.s]; });
+  const goal = topGoal(P), last = Math.max(-1, ...Object.values(P.bought)), gw = goal && P.bought[goal.id];
+  $('impact').innerHTML = !goal ? 'Nothing on the list yet.'
+    : `<b>${esc(goal.tag)} ${gw == null ? 'out of reach' : 'in ' + mon(gw, 'long')}</b>${last < 0 ? '' : `Everything planned is done by ${mon(last, 'long')} ${yr(last)}`}`;
+  const all = S.checkIns, from = Math.max(0, all.length - 6);
+  $('checkins').innerHTML = all.length ? all.slice(from).map((c, k) => {
+    const p = all[from + k - 1], d = p ? c.balance - p.balance : null;
+    return `<div class="ci-row"><span>${niceDate(c.date)}${d == null ? '' : `<small class="${d < 0 ? 'down' : ''}">${d < 0 ? '-' : '+'}${fmt(Math.abs(d))}</small>`}</span><b>${fmt(c.balance)}</b></div>`;
+  }).reverse().join('')
+    : `<span class="ghost" aria-hidden="true">None yet</span><p class="ci-hint">Change “In savings right now” or answer the payday prompt, and it’s logged here.</p>`;
+}
+const fillRange = r => r.style.setProperty('--pct', (r.value - r.min) / (r.max - r.min) * 100 + '%');
+
+/* ---------- TUNE ---------- */
+const FACTORS = [['excitement', 'Excitement', 'Gut feel: how much you want it'], ['regret', 'Regret', 'Would you regret skipping it in a year?'],
+                 ['annoyance', 'Annoyance', 'Is the current situation actively bugging you?'], ['usage', 'Usage', 'How often you would use it']];
+function saleWhen(e) {
+  return e.kind === 'double' ? 'Every month, on 1.1, 2.2 ... 12.12' : e.kind === 'monthly' ? `Every month on the ${e.day}th`
+    : e.kind === 'yearly' ? `Every year, around ${new Date(2000, e.month - 1, e.day).toLocaleDateString('en-SG', { day:'numeric', month:'long' })}`
+    : e.kind === 'blackfriday' ? 'Late November, every year' : e.date ? niceDate(e.date) : 'Set the date when it is announced';
+}
+function renderTune() {
+  const s = S.settings;
+  $('tuneBody').innerHTML = `
+    <div class="label">Strategy</div>
+    <div class="panel" style="--c:var(--yellow)">
+      <div class="seg" role="group" aria-label="Strategy">
+        <button data-strategy="priority" aria-pressed="${s.strategy === 'priority'}">Priority first</button>
+        <button data-strategy="quickwins" aria-pressed="${s.strategy === 'quickwins'}">Quick wins</button>
+      </div>
+      <p class="note">${s.strategy === 'priority' ? 'Saves for your highest-scoring want, even if it takes months. Cheaper things wait.' : 'Buys affordable things as soon as possible, best score per dollar first.'}</p>
+    </div>
+    <div class="label">What matters most</div>
+    <div class="panel" style="--c:var(--yellow)">
+      ${FACTORS.map(([k, name, q]) => `<label class="w-row"><span><b>${name}</b><br><small class="note">${q}</small></span><output id="w-${k}">${s.weights[k]}&times;</output>
+        <input type="range" min="0" max="3" step="0.5" value="${s.weights[k]}" data-w="${k}" aria-label="${name} weight"></label>`).join('')}
+      <p class="note">Each item scores excitement, regret, annoyance and usage (1 to 5), each times its weight. Cost per use is shown on items but never scored, so experiences aren't pushed aside by gadgets.</p>
+    </div>
+    <div class="label">Sales</div>
+    <div class="panel" style="--c:var(--yellow)">
+      <label class="w-row"><span><b>Wait for a sale up to</b></span><output id="w-window">${s.saleWaitWindowWeeks} wk</output>
+        <input type="range" min="0" max="12" step="1" value="${s.saleWaitWindowWeeks}" data-window aria-label="Sale wait window in weeks"></label>
+      <p class="note">Only items marked "sale-sensitive" wait. Their planned price is an estimate.</p>
+      <div style="margin-top:10px">${s.saleCalendar.map(e => `<div class="sale-row"><span><b>${esc(e.name)}</b><small>${esc(saleWhen(e))}</small>
+          ${e.kind === 'once' ? `<input type="date" value="${e.date || ''}" data-sale-date="${esc(e.id)}" aria-label="${esc(e.name)} date">` : ''}</span>
+          ${['double', 'payday', 'bf', 'prime', 'gss'].includes(e.id) ? '<span></span>' : `<button class="x" data-act="del-sale" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">&times;</button>`}
+          <input type="checkbox" class="sw" data-sale-on="${esc(e.id)}" ${e.enabled ? 'checked' : ''} aria-label="${esc(e.name)} on"></div>`).join('')}</div>
+      <form id="saleForm" class="row-form" style="margin-top:12px">
+        <label class="f2"><span>New sale</span><input name="name" placeholder="Brand anniversary" maxlength="80" required></label>
+        <label class="f2"><span>Date</span><input name="date" type="date" required></label>
+        <button class="btn small">Add sale</button>
+      </form>
+    </div>
+    <div class="label">Your data</div>
+    <div class="panel" style="--c:var(--yellow)">
+      <p class="note" style="margin:0 0 12px">Everything is saved in this browser only. Export a backup to move it to another device.</p>
+      <div class="data-acts"><button class="btn solid" data-act="export">Export backup</button><button class="btn" data-act="import">Import backup</button></div>
+      <p class="note" id="selfcheck" style="margin-top:12px"></p>
+    </div>`;
+  const ok = TEST_RESULTS.every(t => t.ok);
+  $('selfcheck').innerHTML = `Planner self-check: ${ok ? 'all ' + TEST_RESULTS.length + ' passed' : '<b class="warn">' + TEST_RESULTS.filter(t => !t.ok).length + ' failed</b>'}. <a href="?test">Details</a>`;
+}
+
+/* ---------- ITEM ---------- */
+function renderItem() {
+  const it = find(ui.item);
+  if (!it) return go(ui.back);
+  const [c, ink] = col(it), others = S.items.filter(i => i.id !== it.id && i.status === 'wish');
+  const body = $('itemBody');
+  body.style.setProperty('--c', c); body.style.setProperty('--ink', ink);
+  const seg = (k, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-rate="${k}" data-v="${v}" aria-pressed="${String(it[k]) === String(v)}">${l}</button>`).join('')}</div>`;
+  const sf = (k, label, extra = '', pre = '', post = '') => `<label class="sf"><span>${label}</span><span class="in">${pre ? `<b class="pre">${pre}</b>` : ''}<input data-f="${k}" type="text" autocomplete="off" ${extra}>${post ? `<b class="post">${post}</b>` : ''}</span></label>`;
+  // pickers: the native control sits invisibly on top of a big readable value, so iOS still opens its own wheel
+  const pick = (k, label, control, hint = '') => `<div class="sf pick"><span>${label}</span><span class="in"><b class="pv" data-pv="${k}"></b>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>${control.replace(/^<(\w+)/, `<$1 aria-label="${label}"`)}
+    ${k === 'dependsOn' ? '' : `<button type="button" class="clr" data-act="clear-field" data-k="${k}" aria-label="Clear ${label}">&times;</button>`}</span>${hint ? `<em>${hint}</em>` : ''}</div>`;
+  body.innerHTML = `
+    <div class="top"><button class="chip" data-act="back">&larr; ${TABS[ui.back][2]}</button>${it.sample ? '<span class="chip" style="border-color:transparent;color:var(--mute)">Sample</span>' : ''}</div>
+    <div id="itHead" style="margin-top:16px"></div>
+    <div id="itHints"></div>
+    <div class="it-acts" id="itActs"></div>
+
+    <div class="label">Price</div>
+    <div class="panel">
+      <form id="priceForm" class="row-form" novalidate>
+        <label class="f2"><span>New price</span><span class="in"><b class="pre">S$</b><input name="price" inputmode="decimal" placeholder="${it.price}" aria-describedby="pfErr"></span><em id="pfErr" aria-live="polite"></em></label>
+        <label class="f2"><span>Shop</span><input name="shop" value="${esc(it.shop)}" maxlength="120"></label>
+        <label class="f2" style="grid-column:1/-1"><span>Note</span><input name="note" placeholder="11.11 sale, quote from Bizgram…" maxlength="200"></label>
+        <button class="btn solid">Log this price</button>
+      </form>
+      <div id="itHist" style="margin-top:14px"></div>
+    </div>
+
+    <div class="label">How much you want it</div>
+    <div class="panel">
+      ${FACTORS.slice(0, 3).map(([k, name, q]) => `<div class="rq"><h4>${name}</h4><p>${q}</p>${seg(k, [1, 2, 3, 4, 5].map(v => [v, v]))}</div>`).join('')}
+      <div class="rq"><h4>Usage</h4><p>How often you'd use it</p>${seg('usage', [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['rarely', 'Rarely'], ['once', 'Once']])}</div>
+      <div class="rq"><h4>Price trend</h4><p>Rising prices get a small bonus. Sale-sensitive items wait for sales.</p>${seg('priceTrend', [['rising', 'Rising'], ['stable', 'Stable'], ['sale-sensitive', 'Sale-sensitive']])}</div>
+      <div id="itScore"></div>
+    </div>
+
+    <div class="spec">
+      <h3 class="spec-h"><small>01</small>The basics</h3>
+      ${sf('name', 'Name', 'maxlength="120"')}
+      <div class="grid2">${sf('tag', 'Short name', 'maxlength="12"')}${sf('category', 'Category', 'maxlength="40" list="cats" placeholder="PC…"')}</div>
+      <datalist id="cats">${[...new Set(S.items.map(i => i.category).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+      <label class="sf plain"><span>Shop link</span><span class="in"><input data-f="link" type="url" placeholder="https://…" autocomplete="off"></span></label>
+
+      <h3 class="spec-h"><small>02</small>Money</h3>
+      <div class="grid2">${sf('targetPrice', 'Buy at or under', 'inputmode="decimal" placeholder="Any"', 'S$')}${sf('expectedSaleDiscount', 'Usual sale cut', 'inputmode="decimal"', '', '%')}</div>
+      ${sf('lifespanMonths', 'Lasts about', 'inputmode="numeric" placeholder="?"', '', 'months')}
+
+      <h3 class="spec-h"><small>03</small>Timing</h3>
+      ${pick('dependsOn', 'Needs this first', `<select data-f="dependsOn"><option value="">Nothing</option>${others.map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select>`)}
+      <div class="grid2">${pick('expiry.buyBy', 'Must buy by', '<input data-f="expiry.buyBy" type="date">')}${pick('expiry.eventDate', 'Event date', '<input data-f="expiry.eventDate" type="date">')}</div>
+      ${pick('lockedMonth', 'Lock to a month', '<input data-f="lockedMonth" type="month">', 'Buys it that month no matter what. Leave it unset and the planner chooses.')}
+
+      <label class="sf plain"><span>Notes</span><textarea data-f="notes" maxlength="2000" placeholder="Alternatives, quotes, sizes…"></textarea></label>
+    </div>
+    <button class="danger" data-act="delete">Delete this wish</button>`;
+  // fill inputs from the item (values set as properties, so nothing user-typed is parsed as HTML)
+  body.querySelectorAll('[data-f]').forEach(el => {
+    const k = el.dataset.f;
+    el.value = k === 'link' ? (it.links[0] || '') : k === 'dependsOn' ? (it.dependsOn[0] || '') : k === 'expectedSaleDiscount' ? Math.round(it.expectedSaleDiscount * 100)
+      : k.startsWith('expiry.') ? (it.expiry[k.slice(7)] || '') : (it[k] ?? '');
+  });
+  body.querySelectorAll('[data-pv]').forEach(pickText);
+  renderItemLive();
+}
+function pickText(b) {
+  const el = b.parentElement.querySelector('[data-f]'), v = el.value;
+  b.textContent = !v ? (el.tagName === 'SELECT' ? 'Nothing' : 'Not set')
+    : el.tagName === 'SELECT' ? el.selectedOptions[0].text
+    : el.type === 'month' ? planner.parseDate(v).toLocaleDateString('en-SG', { month:'long', year:'numeric' }) : niceDate(v);
+  b.closest('.pick').classList.toggle('set', !!v);
+}
+
+function renderItemLive() {
+  const it = find(ui.item);
+  if (!it || current !== 'item') return;
+  const inf = P.info[it.id], m = P.bought[it.id];
+  const status = it.status === 'bought' ? `Bought ${it.boughtDate ? niceDate(it.boughtDate) : ''}` : it.status === 'dropped' ? 'Dropped'
+    : ui.skipped.has(it.id) ? 'Skipped for now' : P.missed.includes(it.id) ? 'Deadline passed' : m == null ? 'Out of reach' : `Planned for ${mon(m, 'long')} ${yr(m)}`;
+  $('itHead').innerHTML = `<article class="card it-card"><div class="c-top"><span>${esc(it.category || 'Wish')}</span><span>${esc(status)}</span></div>
+    <div class="it-name">${esc(it.name)}</div>
+    <div class="c-row"><span class="c-price">${fmt(it.price)}</span><span class="c-left">${inf && inf.estimate ? `~${fmt(inf.price)} at ${esc(inf.sale)}` : esc(it.shop)}</span></div>
+    ${safeUrl(it.links[0]) ? `<div class="c-acts"><a class="c-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(safeUrl(it.links[0]))}" target="_blank" rel="noopener noreferrer">Open shop page</a></div>` : ''}</article>`;
+
+  // hints: target, sale, lowest seen, reachability, cost per use
+  const h = [], hist = it.priceHistory;
+  if (it.targetPrice != null && it.price <= it.targetPrice && it.status === 'wish') h.push(`<div class="hintp lime"><b>Target hit. Buy now?</b>${fmt(it.price)} is at or under your ${fmt(it.targetPrice)} target.</div>`);
+  if (it.priceTrend === 'sale-sensitive' && it.status === 'wish') {
+    const sale = planner.nextSale(S.settings.saleCalendar, new Date(), Math.max(S.settings.saleWaitWindowWeeks, 1));
+    if (sale) {
+      const days = Math.max(0, Math.round((sale.date - new Date()) / 864e5)), pct = Math.round(it.expectedSaleDiscount * 100);
+      const lastSale = [...hist].reverse().find(x => x.price < it.price);
+      h.push(`<div class="hintp orange"><b>${esc(sale.name)} in ${days === 0 ? 'under a day' : days + ' day' + (days === 1 ? '' : 's')}. Wait?</b>You usually see about ${pct}% off, so roughly ${fmt(it.price * (1 - it.expectedSaleDiscount))}.${lastSale ? ` It was ${fmtc(lastSale.price)} on ${niceDate(lastSale.date)}.` : ''}${inf && inf.estimate && inf.sale !== sale.name ? ` The plan waits for ${esc(inf.sale)}, once the money is there.` : ''}</div>`);
+    }
+  }
+  if (hist.length >= 2) {
+    const low = hist.reduce((a, b) => b.price < a.price ? b : a);
+    h.push(it.price <= low.price ? `<div class="hintp"><b>Lowest you've seen</b>No logged price has been cheaper.</div>`
+      : `<div class="hintp"><b>Lowest seen: ${fmtc(low.price)}</b>${niceDate(low.date)}${low.shop ? ' at ' + esc(low.shop) : ''}.</div>`);
+  }
+  if (it.status === 'wish' && !ui.skipped.has(it.id) && m == null && !P.missed.includes(it.id)) {
+    const need = planner.neededRate(planInput(), it.id);
+    h.push(`<div class="hintp pink"><b>Out of reach</b>Not within 3 years at ${fmt(S.settings.monthlySavings)} a month.${need ? ` About ${fmt(need)} a month would get it in.` : ''}</div>`);
+  }
+  const cpu = planner.costPerUse(it);
+  if (cpu) h.push(`<div class="hintp"><b>${fmtc(Math.round(cpu.per * 100) / 100)} per use</b>${cpu.uses === 1 ? 'A one-off.' : `About ${cpu.uses.toLocaleString('en-SG')} uses over ${it.lifespanMonths} months.`} Shown for interest only, never scored.</div>`);
+  $('itHints').innerHTML = h.join('');
+
+  $('itActs').innerHTML = it.status === 'wish'
+    ? `<button class="btn solid" data-act="bought">Mark as bought</button><button class="btn" data-act="drop">Drop it</button>${ui.skipped.has(it.id) ? `<button class="btn" data-restore="${esc(it.id)}">Bring back</button>` : ''}`
+    : it.status === 'bought' ? `<button class="btn" data-act="unbuy">Undo, still want it</button>` : `<button class="btn solid" data-act="undrop">Put it back on the list</button>`;
+
+  // price history: sparkline + rows
+  const pts = hist.map(x => x.price), lo = Math.min(...pts), hi = Math.max(...pts);
+  const X = i => hist.length === 1 ? 150 : 6 + i * (288 / (hist.length - 1)), Y = v => hi === lo ? 48 : 86 - (v - lo) / (hi - lo) * 76;
+  const li = pts.indexOf(lo);
+  $('itHist').innerHTML = (hist.length >= 2 ? `<svg class="spark" viewBox="0 0 300 96" role="img" aria-label="Price history from ${fmtc(pts[0])} to ${fmtc(pts[pts.length - 1])}, lowest ${fmtc(lo)}">
+      <polyline points="${hist.map((x, i) => X(i) + ',' + Y(x.price)).join(' ')}" fill="none" stroke="var(--c)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      ${hist.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.price)}" r="${i === li ? 6 : 3.5}" fill="${i === li ? 'var(--fg)' : 'var(--c)'}"/>`).join('')}</svg>` : '') +
+    [...hist].map((x, i) => [x, i]).reverse().map(([x, i]) => `<div class="hist-row"><span>${niceDate(x.date)}<small>${esc([x.shop, x.note].filter(Boolean).join(' · ')) || '&nbsp;'}</small></span><b>${fmtc(x.price)}</b>
+      <button class="x" data-act="del-hist" data-i="${i}" aria-label="Remove the ${fmtc(x.price)} entry from ${niceDate(x.date)}">&times;</button></div>`).join('') ||
+    `<p class="note">No prices logged yet.</p>`;
+
+  // score breakdown
+  const sc = planner.score(it, S.settings.weights), w = S.settings.weights;
+  const rank = wishes().filter(i => !(i.expiry && i.expiry.buyBy)).sort((a, b) => P.scores.get(b.id) - P.scores.get(a.id)).findIndex(i => i.id === it.id);
+  const raw = { ...it, usage: planner.USAGE[it.usage] };
+  const howOpen = !!document.querySelector('#itScore details[open]'); // keep the explainer open across re-renders
+  $('itScore').innerHTML = `<div class="bars">${FACTORS.map(([k, name]) => `<div class="bar"><span>${name}</span><i><b style="--w:${w[k] ? sc.parts[k] / (w[k] * 5) * 100 : 0}%"></b></i><span>${+sc.parts[k].toFixed(1)}</span></div>`).join('')}</div>
+    <div class="total"><span>${it.expiry.buyBy ? 'Score (dated item)' : rank >= 0 ? `Score, #${rank + 1} of ${wishes().filter(i => !(i.expiry && i.expiry.buyBy)).length} wants` : 'Score'}</span><b>${+sc.total.toFixed(1)}</b></div>
+    <details class="how" ${howOpen ? 'open' : ''}><summary>How is this worked out?</summary>
+      <p>Each rating times its weight, added up${sc.bonus ? ', plus a small bonus because the price is rising' : ''}:</p>
+      <p class="sum">${FACTORS.map(([k]) => raw[k] + '&times;' + w[k]).join(' + ')}${sc.bonus ? ' + ' + sc.bonus : ''} = ${+sc.total.toFixed(1)}</p>
+      <p>${it.expiry.buyBy ? 'This item has a buy-by date, so the planner saves for it by that date first. Its score only matters if you remove the date.' : 'Higher scores get bought first.'} Change the weights in Tune.</p></details>`;
+}
+
+function setItemField(it, k, raw) {
+  const v = String(raw).trim(), n = parseMoney(v);
+  if (k === 'name') { if (!v) return false; it.name = v; }
+  else if (k === 'tag') it.tag = v || shortTag(it.name);
+  else if (k === 'category' || k === 'notes') it[k] = v;
+  else if (k === 'link') it.links = v ? [v] : [];
+  else if (k === 'dependsOn') it.dependsOn = v ? [v] : []; // shortcut: one dependency in the UI, the data model allows several
+  else if (k === 'targetPrice' || k === 'lifespanMonths') it[k] = v === '' ? null : isFinite(n) && n >= 0 ? n : it[k];
+  else if (k === 'expectedSaleDiscount') it[k] = isFinite(n) ? Math.min(90, Math.max(0, n)) / 100 : it[k];
+  else if (k.startsWith('expiry.')) it.expiry[k.slice(7)] = v || null;
+  else if (k === 'lockedMonth') it.lockedMonth = v || null;
+  return true;
+}
+
+/* ---------- ADD ---------- */
+const addForm = $('addForm');
+const readForm = () => ({ name: addForm.name.value.trim(), price: parseMoney(addForm.price.value) });
+const newItem = (name, price) => normalize({ items: [{ id: uid(), name, tag: shortTag(name), price, excitement:3, regret:3, annoyance:1, usage:'monthly',
+  priceHistory: [{ date: iso(new Date()), price, shop:'', note:'Added' }], c: S.items.length }] }).items[0];
+let lastPv = '';
+function preview() {
+  const el = $('preview'), { name, price } = readForm();
+  $('addGo').classList.toggle('ready', !!name && price > 0);
+  if (!(price > 0)) {
+    el.className = 'pv'; el.removeAttribute('style'); lastPv = '';
+    el.innerHTML = `<span class="ghost" aria-hidden="true">When?</span><p class="hint">Type a price and this shows the month it lands in.</p>`;
+    return;
+  }
+  const wasOn = el.classList.contains('on'), it = newItem(name || 'It', price);
+  const p2 = planner.plan(planInput([it])), m = p2.bought[it.id];
+  const pushed = Object.keys(P.bought).filter(id => p2.bought[id] !== P.bought[id]).map(id => `${esc(find(id).tag)} ${p2.bought[id] == null ? 'out of reach' : '+' + (p2.bought[id] - P.bought[id]) + ' mo'}`);
+  const [c, ink] = col(it), word = m == null ? 'Never' : mon(m);
+  el.className = 'pv on' + (wasOn ? '' : ' in'); el.style.setProperty('--c', c); el.style.setProperty('--ink', ink);
+  el.innerHTML = `<small>If you add it, it lands in</small>
+    <div class="big">${word !== lastPv ? letters(word) : `<span class="w">${esc(word)}</span>`}</div>
+    <p>${m == null ? `Out of reach in 3 years at ${fmt(S.settings.monthlySavings)} a month` : m === 0 ? 'This month' : `${mon(m, 'long')} ${yr(m)}, ${m} month${m === 1 ? '' : 's'} away`}</p>
+    <p>${pushed.length ? 'Pushes ' + pushed.join(', ') : 'Nothing else moves'}. You can rate it after adding.</p>`;
+  lastPv = word;
+}
+function setErr(input, msg) {
+  const fld = input.closest('.field, .f2'), err = fld.querySelector('.err, em');
+  if (err) err.textContent = msg;
+  input.setAttribute('aria-invalid', !!msg);
+  fld.classList.toggle('bad', !!msg);
+  if (msg) { fld.style.animation = 'none'; fld.offsetWidth; fld.style.animation = ''; }
+}
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toastMsg(big, small = '', warn = false) {
+  const el = $('toast');
+  el.className = 'toast' + (warn ? ' warn' : '');
+  el.innerHTML = `${esc(big)}${small ? `<small>${esc(small)}</small>` : ''}`;
+  clearTimeout(toastTimer);
+  requestAnimationFrame(() => { el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2800); });
+}
+
+/* =====================================================================
+   NAVIGATION: colour burst from the tap, edge words, swipe
+   ===================================================================== */
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function show(tab) {
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'view-' + tab);
+  current = tab;
+  const i = ORDER.indexOf(tab);
+  const sides = tab === 'item' ? [[ui.back], []] : [ORDER.slice(0, i).reverse(), ORDER.slice(i + 1)];
+  [['edgeL', sides[0]], ['edgeR', sides[1]]].forEach(([id, list]) => {
+    const el = $(id), c = t => TABS[t][3] || TABS[t][0];
+    el.hidden = !list.length;
+    el.innerHTML = list.map(t => `<button data-go="${t}" style="--c:${c(t)}" aria-label="Go to ${TABS[t][2]}"><span>${TABS[t][2]}</span></button>`).join('');
+    if (!list.length) return;
+    el.style.setProperty('--t', c(list[0]));
+    el.style.animation = 'none'; el.offsetWidth; el.style.animation = '';
+  });
+  const h = document.querySelector('#view-' + tab + ' h1[data-words]');
+  if (h) h.innerHTML = bigWords(h.dataset.words.split('|'), (h.dataset.cls || '').split('|'));
+  if (tab === 'plan') { heroKey = ''; drawPlan([]); }
+  if (tab === 'add') { lastPv = ''; preview(); }
+  if (tab === 'tune') renderTune();
+  if (tab === 'item') renderItem();
+  window.scrollTo(0, 0);
+}
+async function go(tab, x = innerWidth / 2, y = innerHeight / 2, colour) {
+  if ((tab === current && tab !== 'item') || busy) return;
+  if (reduced) return show(tab);
+  busy = true;
+  const el = $('burst');
+  el.style.background = colour || TABS[tab][0];
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  await el.animate([{ clipPath:`circle(0px at ${x}px ${y}px)` }, { clipPath:`circle(${r}px at ${x}px ${y}px)` }],
+    { duration:380, easing:'cubic-bezier(.5,0,.2,1)', fill:'forwards' }).finished;
+  const swap = () => { show(tab); el.getAnimations().forEach(a => a.cancel()); };
+  if (!document.startViewTransition) { swap(); busy = false; return; }
+  document.documentElement.classList.add('tabbing');
+  try {
+    const vt = document.startViewTransition(swap);
+    await vt.ready;
+    document.documentElement.animate({ clipPath:[`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration:460, easing:'cubic-bezier(.5,0,.2,1)', pseudoElement:'::view-transition-new(root)' });
+    await vt.finished;
+  } catch { if (current !== tab) swap(); }
+  document.documentElement.classList.remove('tabbing');
+  busy = false;
+}
+const tapPoint = (e, el) => { const b = el.getBoundingClientRect(); return [e.clientX || b.left + b.width / 2, e.clientY || b.top + b.height / 2]; };
+function openItem(id, e, el) {
+  ui.item = id;
+  if (current !== 'item') ui.back = current;
+  go('item', ...tapPoint(e, el), col(find(id))[0]);
+}
+
+/* swipe: one screen at a time; the edge you pull toward glows with your finger */
+let sx = null, sy = 0;
+const edges = [$('edgeL'), $('edgeR')];
+const setPull = (el, v, settle) => { el.classList.toggle('settle', settle); el.style.setProperty('--pull', v); };
+const neighbour = dir => current === 'item' ? (dir < 0 ? ui.back : null) : ORDER[ORDER.indexOf(current) + dir];
+addEventListener('touchstart', e => { const t = e.touches[0]; sx = e.target.closest('input, textarea, select') ? null : t.clientX; sy = t.clientY; }, { passive:true });
+addEventListener('touchmove', e => {
+  if (sx == null) return;
+  const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+  const toward = dx < 0 ? edges[1] : edges[0], pull = Math.abs(dx) > Math.abs(dy) ? Math.min(1, Math.abs(dx) / 160) : 0;
+  setPull(toward, pull, false); setPull(toward === edges[0] ? edges[1] : edges[0], 0, true);
+}, { passive:true });
+addEventListener('touchend', e => {
+  edges.forEach(el => setPull(el, 0, true));
+  if (sx == null) return;
+  const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+  sx = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const next = neighbour(dx < 0 ? 1 : -1);
+  if (next) go(next, dx < 0 ? innerWidth : 0, t.clientY);
+}, { passive:true });
+addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, select') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const next = neighbour(e.key === 'ArrowRight' ? 1 : -1);
+  if (next) go(next, e.key === 'ArrowRight' ? innerWidth : 0, innerHeight / 2);
+});
+
+/* =====================================================================
+   EVENTS
+   ===================================================================== */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const pk = t.closest('.pick input');
+  if (pk && pk.showPicker && matchMedia('(pointer: fine)').matches) try { pk.showPicker(); } catch {} // desktop: open the calendar wherever the value is clicked
+  const g = t.closest('[data-go]');
+  if (g) return go(g.dataset.go, ...tapPoint(e, g));
+  const sk = t.closest('[data-skip]');
+  if (sk) { ui.skipped.add(sk.dataset.skip); return render(); }
+  const rs = t.closest('[data-restore]');
+  if (rs) { ui.skipped.delete(rs.dataset.restore); render(); if (current === 'item') renderItemLive(); return; }
+  const rt = t.closest('[data-rate]');
+  if (rt) {
+    const it = find(ui.item), k = rt.dataset.rate;
+    it[k] = ['excitement', 'regret', 'annoyance'].includes(k) ? +rt.dataset.v : rt.dataset.v;
+    rt.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === rt));
+    save(); render({ animate:false });
+    return;
+  }
+  const st = t.closest('[data-strategy]');
+  if (st) { S.settings.strategy = st.dataset.strategy; save(); render({ animate:false }); renderTune(); return; }
+  const act = t.closest('[data-act]');
+  if (act) return doAction(act.dataset.act, act, e);
+  const op = t.closest('[data-open]');
+  if (op && !t.closest('a')) openItem(op.dataset.open, e, op);
+});
+
+function doAction(a, el, e) {
+  const it = find(ui.item);
+  if (a === 'back') return go(ui.back, ...tapPoint(e, el));
+  if (a === 'bought') {
+    it.status = 'bought'; it.boughtDate = iso(new Date()); it.boughtPrice = it.price;
+    S.settings.currentSavings = Math.round((S.settings.currentSavings - it.price) * 100) / 100; // the money has left savings
+    save(); render({ animate:false }); renderItemLive();
+    return toastMsg('Got it', `${it.name} bought. Savings lowered by ${fmt(it.price)}.`);
+  }
+  if (a === 'unbuy') {
+    if (it.boughtPrice != null) S.settings.currentSavings = Math.round((S.settings.currentSavings + it.boughtPrice) * 100) / 100;
+    it.status = 'wish'; it.boughtDate = null; it.boughtPrice = null;
+    save(); render({ animate:false }); return renderItemLive();
+  }
+  if (a === 'drop' || a === 'undrop') { it.status = a === 'drop' ? 'dropped' : 'wish'; save(); render({ animate:false }); return renderItemLive(); }
+  if (a === 'delete') {
+    if (!confirm(`Delete "${it.name}" for good? This can't be undone. (Drop it instead to keep it in your list.)`)) return;
+    S.items = S.items.filter(i => i !== it);
+    S.items.forEach(i => i.dependsOn = i.dependsOn.filter(d => d !== it.id));
+    ui.skipped.delete(it.id); save(); render({ animate:false });
+    toastMsg('Deleted', it.name);
+    return go(ui.back, ...tapPoint(e, el));
+  }
+  if (a === 'del-hist') {
+    const i = +el.dataset.i; it.priceHistory.splice(i, 1);
+    if (it.priceHistory.length) it.price = it.priceHistory[it.priceHistory.length - 1].price;
+    save(); render({ animate:false }); return renderItemLive();
+  }
+  if (a === 'dismiss-checkin') { S.settings.checkinDismissed = iso(checkinDue()); save(); return drawPlan([]); }
+  if (a === 'clear-field') { const inp = el.parentElement.querySelector('[data-f]'); inp.value = ''; return inp.dispatchEvent(new Event('change', { bubbles:true })); }
+  if (a === 'export') {
+    const blob = new Blob([exportJSON(S)], { type:'application/json' }), url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url; link.download = `wishlist-planner-${iso(new Date())}.json`; document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return toastMsg('Backup saved', link.download);
+  }
+  if (a === 'import') return $('importFile').click();
+  if (a === 'del-sale') { S.settings.saleCalendar = S.settings.saleCalendar.filter(x => x.id !== el.dataset.id); save(); render({ animate:false }); return renderTune(); }
+}
+
+document.addEventListener('submit', e => {
+  const f = e.target;
+  e.preventDefault();
+  if (f.id === 'addForm') {
+    const { name, price } = readForm();
+    setErr(f.name, name ? '' : 'Give it a name');
+    setErr(f.price, price > 0 ? '' : 'Enter a price above S$0');
+    const bad = f.querySelector('[aria-invalid="true"]');
+    if (bad) return bad.focus();
+    S.items.push(newItem(name, price)); save();
+    f.reset(); render({ animate:false });
+    toastMsg('Added', 'Tap its card to rate it and fill in the rest.');
+    return go('plan');
+  }
+  if (f.id === 'checkinForm') {
+    const v = parseMoney(f.bal.value);
+    if (!isFinite(v)) return f.bal.focus();
+    logBalance(v); save(); render({ animate:true });
+    return toastMsg('Plan updated', `From your ${fmt(v)} balance.`);
+  }
+  if (f.id === 'priceForm') {
+    const it = find(ui.item), v = parseMoney(f.price.value);
+    if (!(v > 0)) { setErr(f.price, 'Enter a price above S$0'); return f.price.focus(); }
+    setErr(f.price, '');
+    it.priceHistory.push({ date: iso(new Date()), price: v, shop: f.shop.value.trim(), note: f.note.value.trim() });
+    it.price = v; if (f.shop.value.trim()) it.shop = f.shop.value.trim();
+    save(); f.price.value = ''; f.note.value = ''; render({ animate:false }); renderItemLive();
+    return it.targetPrice != null && v <= it.targetPrice ? toastMsg('Target hit', `${it.name} at ${fmt(v)}. Buy now?`) : toastMsg('Price logged', `${it.name}: ${fmtc(v)}`);
+  }
+  if (f.id === 'saleForm') {
+    const name = f.name.value.trim(), date = f.date.value;
+    if (!name || !date) return;
+    S.settings.saleCalendar.push({ id: uid(), kind:'once', name, date, day:null, month:null, enabled:true });
+    save(); render({ animate:false }); return renderTune();
+  }
+});
+
+function logBalance(v) {
+  S.settings.currentSavings = v;
+  const t = iso(new Date()), last = S.checkIns[S.checkIns.length - 1];
+  if (last && last.date === t) last.balance = v; else S.checkIns.push({ date: t, balance: v });
+}
+
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.f) {
+    const it = find(ui.item);
+    if (!setItemField(it, el.dataset.f, el.value)) { el.value = it[el.dataset.f]; return; }
+    save(); render({ animate:false }); renderItemLive();
+    const pv = el.parentElement.querySelector('[data-pv]'); if (pv) pickText(pv);
+    if (el.dataset.f === 'name' || el.dataset.f === 'tag') heroKey = '';
+    return;
+  }
+  if (el.dataset.s) {
+    const k = el.dataset.s, n = parseMoney(el.value);
+    if (!isFinite(n)) { el.value = S.settings[k]; return; }
+    if (k === 'currentSavings') logBalance(n);
+    else if (k === 'paydayDayOfMonth') S.settings[k] = Math.min(31, Math.max(1, Math.round(n)));
+    else S.settings[k] = Math.max(0, n);
+    save(); return render({ animate:false });
+  }
+  if (el.dataset.saleOn) { S.settings.saleCalendar.find(x => x.id === el.dataset.saleOn).enabled = el.checked; save(); return render({ animate:false }); }
+  if (el.dataset.saleDate) { S.settings.saleCalendar.find(x => x.id === el.dataset.saleDate).date = el.value || null; save(); render({ animate:false }); return renderTune(); }
+  if (el.id === 'rateRange' || el.dataset.w || el.dataset.window != null) { save(); render(); } // on release: toast what moved
+});
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.form === addForm) { setErr(el, ''); return preview(); }
+  if (el.id === 'rateRange') { S.settings.monthlySavings = +el.value; return render({ animate:false, silent:true }); }
+  if (el.dataset.w) { S.settings.weights[el.dataset.w] = +el.value; $('w-' + el.dataset.w).innerHTML = el.value + '&times;'; fillRange(el); return render({ animate:false, silent:true }); }
+  if (el.dataset.window != null) { S.settings.saleWaitWindowWeeks = +el.value; $('w-window').textContent = el.value + ' wk'; fillRange(el); return render({ animate:false, silent:true }); }
+});
+
+// plan cards are role=button divs (they contain their own buttons), so give them Enter/Space
+document.addEventListener('keydown', e => {
+  const op = e.target.closest('[data-open]');
+  if (op && op === e.target && op.tagName !== 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openItem(op.dataset.open, e, op); }
+});
+
+$('importFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const next = normalize(JSON.parse(await file.text()));
+    if (!confirm(`Replace everything here with this backup (${next.items.length} wishes)? Your current data will be overwritten.`)) return;
+    S = next; ui.skipped.clear(); prev = null; heroKey = '';
+    save(); render({ animate:false }); renderTune();
+    toastMsg('Backup restored', `${next.items.length} wishes loaded.`);
+  } catch (err) {
+    toastMsg('Could not import', err instanceof SyntaxError ? 'That file is not valid JSON.' : err.message, true);
+  }
+});
+
+/* ---------- scroll reveal fallback (no CSS scroll timelines, e.g. iOS before 26) ---------- */
+if (!CSS.supports('animation-timeline', 'view()') && !reduced && 'IntersectionObserver' in window) {
+  document.documentElement.classList.add('no-sda');
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  const SEL = '.card, .row, .stat, .panel, .hintp, .far, .alert, .money-card, .field, .checkin, .ci-row, .cis .ghost, .spec-h, .sf';
+  const tag = () => document.querySelectorAll(SEL).forEach(el => { if (!el.classList.contains('rv')) { el.classList.add('rv'); io.observe(el); } });
+  new MutationObserver(tag).observe(document.body, { childList: true, subtree: true }); // screens re-render with innerHTML
+  tag();
+}
+
+/* ---------- start ---------- */
+render({ animate:false });
+show('plan');
+document.querySelectorAll('input[type=range]').forEach(fillRange);
+if (location.search.includes('test')) {
+  const ok = TEST_RESULTS.every(t => t.ok), box = document.createElement('div');
+  box.className = 'tests'; box.setAttribute('role', 'status');
+  box.innerHTML = `<b>${ok ? 'All checks pass' : 'Some checks failed'}</b><ul>${TEST_RESULTS.map(t => `<li>${t.ok ? 'PASS' : 'FAIL'}: ${esc(t.name)}</li>`).join('')}</ul>`;
+  document.body.append(box);
+}
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@ A collection of small personal web apps. Each one is a single folder you can ope
 | **Stackt** | [`Stackt/`](Stackt/) | Personal library of books, LPs, music and photos, plus a wishlist with savings. |
 | **Redline** | [`redline/`](redline/) | Bike dashboard: range, service countdowns, renewals and auto-logged rides. |
 | **Slice** | [`slice/`](slice/) | Personal spending tracker with optional Cloudflare sync — see [`slice/SETUP.md`](slice/SETUP.md). |
+| **Wishlist Planner** | [`wishlist/`](wishlist/) | Works out what to buy and when from your monthly savings, shows what each new want pushes back, and times buys around sales. Saves stay on the device; use Tune → Export backup. The planner logic is a separate pure-function block (for a later merge into Slice); open `wishlist/?test` to see its self-checks. |
 | **Spore** | [`spore/`](spore/) | Spore (v10). |
 | **Lineworks** | [`lineworks/`](lineworks/) | Transit tycoon: roads, railways, airports, freight, businesses and tenders against a rival. Ready-made Singapore and Malaysia maps. Saves stay on the device; use Company → Backup and restore. Edit `game.html`, then run `./build.sh` to rebuild `index.html`. |
 
