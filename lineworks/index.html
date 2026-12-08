@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#f1f0ea">
+<meta name="theme-color" content="#1c3638">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lineworks">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -15,41 +15,50 @@
 <body>
 <title>Lineworks Transit</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: full-screen transit-diagram map, white signage panels: HUD on top, tab bar at bottom, sheet above it. Single committed light look. */
+/* Layout: map-first. The map fills the screen; cash and speed float on top, a dock of five tools floats at the bottom,
+   panels open above the dock. Palette: warm dark brown and bone over a teal sea. Fonts: system faces only. */
 :root{
-  --ink:#1b2128;
-  --paper:#ffffff;
-  --soft:#eef0f2;
-  --rule:#e1e4e8;
-  --muted:#6b7580;
-  --land:#f1f0ea;
-  --go:#1f8a5b;
-  --stop:#d2402f;
-  --warn:#b7791f;
-  --display:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
-  --body:'Barlow',system-ui,-apple-system,sans-serif;
-  color-scheme:light;
+  --ink:#f6ead8;
+  --paper:#2a211b;
+  --soft:#33281f;
+  --rule:#3f3128;
+  --line:#5a4636;
+  --muted:#cdbca6;
+  --land:#1c3638;
+  --accent:#f6ead8;
+  --accent-hi:#fff7ea;
+  --on-accent:#2a211b;
+  --go:#7fd3a2;
+  --stop:#f28b78;
+  --warn:#f0b85a;
+  --display:"Bahnschrift SemiCondensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
 }
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--land);touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .hud,.bar,.hint,.toasts{touch-action:none}
 .card{touch-action:pan-y}
 button,.btn,input,label{touch-action:manipulation}
-body{font-family:var(--body);color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-size:15px}
+body{font-family:var(--body);color:var(--ink);font-stretch:normal;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-size:15px}
 #map{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.panel{background:var(--paper);box-shadow:0 1px 2px rgba(20,25,30,.12),0 4px 14px rgba(20,25,30,.08)}
+button:focus-visible,[data-act]:focus-visible,input:focus-visible,label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+button,.btn{transition:background-color .15s,color .15s,transform .1s}
+@media (hover:hover){.btn:hover{background:var(--rule)}.btn.pri:hover{background:var(--accent-hi)}.btn.warn:hover{background:rgba(239,107,90,.2)}
+  button.row:hover,.tool:hover,.lc .main:hover{background:var(--soft)}.mini button:hover:not(:disabled){background:var(--rule)}.mini button.add:hover{background:var(--accent-hi)}
+  .bar button:hover,.speed button:not(.on):hover,.x:hover,.layer:not(.on):hover{color:var(--ink)}.hint button:hover{background:var(--rule)}}
+.btn:active:not(:disabled),.mini button:active:not(:disabled){transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){button,.btn{transition:none}.btn:active,.mini button:active{transform:none}}
+.panel{background:rgba(31,39,37,.94);border:1px solid var(--rule);box-shadow:0 6px 20px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 
 .hud{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
   padding-top:calc(env(safe-area-inset-top,0px) + 10px);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
 .hud>*{pointer-events:auto}
 .cash{border-radius:10px;padding:6px 12px 7px;min-width:0}
-.cash .amt{font-family:var(--display);font-weight:700;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.cash .amt{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums}
 .cash .amt.neg{color:var(--stop)}
 .cash .date{font-family:var(--display);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:3px}
 .hudr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
@@ -57,31 +66,31 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #regionBtn{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .speed{display:flex;border-radius:10px;padding:3px;gap:2px}
 .speed button{background:none;border:0;border-radius:7px;padding:8px 10px;font-family:var(--display);font-weight:600;font-size:16px;min-width:38px;color:var(--muted)}
-.speed button.on{background:var(--ink);color:#fff}
-.layer{border:0;border-radius:999px;padding:6px 12px;font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
-.layer.on{background:var(--ink);color:#fff}
+.speed button.on{background:var(--accent);color:var(--on-accent)}
+.layer{color:var(--ink);border-radius:999px;padding:6px 12px;font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.layer.on{background:var(--accent);color:var(--on-accent)}
 
 .hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 112px);z-index:4;
-  background:var(--ink);color:#fff;font-weight:600;border-radius:999px;padding:8px 10px 8px 16px;display:flex;gap:8px;align-items:center;
-  max-width:calc(100vw - 32px);box-shadow:0 4px 14px rgba(0,0,0,.2);white-space:nowrap}
+  background:var(--paper);color:var(--ink);border:1px solid var(--accent);font-weight:600;border-radius:999px;padding:8px 10px 8px 16px;display:flex;gap:8px;align-items:center;
+  max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.4);white-space:nowrap}
 .hint span{overflow:hidden;text-overflow:ellipsis}
-.hint button{background:rgba(255,255,255,.18);border:0;border-radius:999px;padding:4px 10px;font-weight:600;font-size:13px;color:#fff}
+.hint button{background:var(--soft);border:0;border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;color:var(--ink);min-height:32px}
 .toasts{position:fixed;top:calc(env(safe-area-inset-top,0px) + 160px);left:0;right:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding-left:16px;padding-right:16px}
-.toast{background:var(--paper);border-left:4px solid var(--ink);border-radius:8px;padding:8px 12px;font-size:14px;max-width:420px;box-shadow:0 4px 14px rgba(20,25,30,.14);animation:tin .25s ease-out}
+.toast{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:8px;padding:8px 12px;font-size:14px;max-width:420px;box-shadow:0 6px 20px rgba(0,0,0,.4);animation:tin .25s ease-out}
 .toast.bad{border-left-color:var(--stop)}.toast.good{border-left-color:var(--go)}
 @keyframes tin{from{transform:translateY(-6px);opacity:0}}
 
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);
-  padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));border-top:1px solid var(--rule)}
+  padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));border-width:1px 0 0;border-radius:0}
 .bar button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;color:var(--muted);font-family:var(--display);font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;min-width:0;position:relative}
 .bar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.bar button.on{color:var(--ink)}
-.bar button.on::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;border-radius:0 0 3px 3px;background:var(--ink)}
-.bar .dot{position:absolute;top:6px;left:calc(50% + 8px);min-width:16px;height:16px;border-radius:8px;background:var(--stop);color:#fff;font-size:10px;font-family:var(--body);font-weight:700;display:flex;align-items:center;justify-content:center;letter-spacing:0;padding:0 4px;box-sizing:border-box}
+.bar button.on{color:var(--accent)}
+.bar button.on::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+.bar .dot{position:absolute;top:6px;left:calc(50% + 8px);min-width:16px;height:16px;border-radius:8px;background:var(--stop);color:var(--land);font-size:10px;font-family:var(--body);font-weight:700;display:flex;align-items:center;justify-content:center;letter-spacing:0;padding:0 4px;box-sizing:border-box}
 
 .sheet{position:fixed;left:0;right:0;z-index:5;bottom:calc(62px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
-.card{pointer-events:auto;background:var(--paper);border-radius:14px 14px 10px 10px;width:100%;max-width:480px;max-height:56vh;overflow:auto;padding:14px 16px 16px;box-shadow:0 -4px 24px rgba(20,25,30,.16);margin-bottom:8px;animation:sin .2s ease-out;box-sizing:border-box}
+.card{pointer-events:auto;background:var(--paper);border:1px solid var(--rule);border-radius:16px 16px 12px 12px;width:100%;max-width:480px;max-height:56vh;overflow:auto;overscroll-behavior:contain;padding:14px 16px 16px;box-shadow:0 -8px 32px rgba(0,0,0,.45);margin-bottom:8px;scrollbar-color:var(--rule) transparent;animation:sin .2s ease-out;box-sizing:border-box}
 @keyframes sin{from{transform:translateY(12px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.card,.toast{animation:none}}
 .card.compact{padding:10px 12px;max-height:none}
@@ -89,9 +98,9 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .cpt>div{flex:1;min-width:0}
 .cpt b{display:block;font-family:var(--display);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cpt small{color:var(--muted);font-size:12.5px}
-.card h2{font-family:var(--display);font-weight:700;font-size:25px;margin:0;line-height:1.1;text-wrap:balance;display:flex;align-items:center;gap:8px}
+.card h2{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.01em;margin:0;line-height:1.1;text-wrap:balance;display:flex;align-items:center;gap:8px}
 .card .sub{color:var(--muted);font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-family:var(--display);margin-top:2px}
-.card h3{font-family:var(--display);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:18px 0 2px;font-weight:600}
+.card h3{font-family:var(--display);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:18px 0 2px;font-weight:600}
 .card p{margin:10px 0;line-height:1.45}
 .note{font-size:13px;color:var(--muted)}
 .x{margin-left:auto;background:none;border:0;color:var(--muted);font-size:24px;line-height:1;padding:2px 6px}
@@ -105,9 +114,9 @@ small.m{display:block;color:var(--muted);font-size:13px;line-height:1.35;margin-
 .pos{color:var(--go)}.neg{color:var(--stop)}.warnc{color:var(--warn)}
 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 5px;border-radius:11px;color:#fff;font-family:var(--display);font-weight:700;font-size:14px;margin-right:6px;vertical-align:middle;box-sizing:border-box}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.btn{flex:1 1 auto;background:var(--soft);border:0;border-radius:9px;padding:11px 14px;font-weight:600;min-height:44px}
-.btn.pri{background:var(--ink);color:#fff}
-.btn.warn{background:#fbe9e6;color:#a8301f}
+.btn{flex:1 1 auto;background:var(--soft);color:var(--ink);border:1px solid var(--rule);border-radius:9px;padding:11px 14px;font-weight:600;min-height:44px}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.warn{background:rgba(239,107,90,.12);color:#f38d7f;border-color:rgba(239,107,90,.35)}
 .btn.sm{min-height:36px;padding:7px 12px;font-size:14px;flex:none}
 .btn:disabled{opacity:.35;cursor:not-allowed}
 .veh{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
@@ -119,36 +128,36 @@ small.m{display:block;color:var(--muted);font-size:13px;line-height:1.35;margin-
 .lc .rt{font-weight:600;line-height:1.3}
 .lc .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .mini{display:flex;gap:6px;align-items:center}
-.mini button{min-width:40px;height:36px;border:0;border-radius:8px;background:var(--soft);font-size:20px;font-weight:600;line-height:1;padding:0 10px}
+.mini button{min-width:40px;height:36px;border:1px solid var(--rule);color:var(--ink);border-radius:8px;background:var(--soft);font-size:20px;font-weight:600;line-height:1;padding:0 10px}
 .mini button.txt{font-size:14px}
-.mini button.add{background:var(--ink);color:#fff}
+.mini button.add{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .mini button:disabled{opacity:.3}
 .chip{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;padding:1px 6px;border-radius:4px;margin-left:4px;vertical-align:1px}
-.chip.bad{background:#fbe9e6;color:#a8301f}.chip.warn{background:#fdf1dc;color:#8a5a12}.chip.ok{background:#e3f3ea;color:#17673f}.chip.info{background:var(--soft);color:var(--ink)}
+.chip.bad{background:rgba(239,107,90,.16);color:#f38d7f}.chip.warn{background:rgba(224,166,64,.16);color:#ebbd6b}.chip.ok{background:rgba(108,196,154,.16);color:#8fd6b3}.chip.info{background:var(--soft);color:var(--ink)}
 .goal{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:6px}
 .goal i{display:block;height:100%;background:var(--go)}
 .wish{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 0;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
 .wish .bar2{grid-column:1/3;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
-.wish .bar2 i{display:block;height:100%;background:var(--ink)}
+.wish .bar2 i{display:block;height:100%;background:var(--accent)}
 .tool{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--rule);background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;font:inherit}
-.tool svg{grid-row:1/3;width:40px;height:40px;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;background:var(--soft);border-radius:10px;padding:6px;box-sizing:border-box}
+.tool svg{grid-row:1/3;width:40px;height:40px;stroke:var(--accent);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;background:var(--soft);border-radius:10px;padding:6px;box-sizing:border-box}
 .tool b{font-family:var(--display);font-size:19px;font-weight:600}
 .tool span{color:var(--muted);font-size:13px;line-height:1.35}
 ol{margin:8px 0 0;padding-left:20px;line-height:1.5}
 label.sub{display:block;margin-top:6px}
 .field{display:block;width:100%;box-sizing:border-box;margin-top:6px;background:var(--soft);border:1px solid var(--rule);border-radius:9px;color:var(--ink);font:inherit;font-size:17px;padding:11px 12px;-webkit-user-select:text;user-select:text}
-.field:focus{outline:2px solid var(--ink);outline-offset:1px}
+.field:focus{outline:2px solid var(--accent);outline-offset:1px}
 svg.chart{width:100%;height:auto;display:block;margin-top:8px}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;touch-action:pan-y;margin:4px 0}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--soft)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--ink);margin-top:-9px;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--accent);margin-top:-9px;border:3px solid var(--paper);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--soft)}
-input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:3px solid #fff}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid var(--paper)}
 .slide{padding:8px 0;border-top:1px solid var(--rule)}
 .slide .top{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
 .slide .top span{color:var(--muted)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.stat{background:var(--soft);border-radius:10px;padding:10px 12px;min-width:0}
+.stat{background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;min-width:0}
 .stat span{display:block;font-size:12px;color:var(--muted);letter-spacing:.04em}
 .stat b{display:block;font-family:var(--display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}
 .stat small{display:block;font-size:12px;color:var(--muted)}
@@ -156,9 +165,41 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .why{margin:8px 0 0;padding-left:18px;line-height:1.45}
 .why li{margin-bottom:6px}
 .why.steps{list-style:none;padding-left:0}
+/* map-first dock */
+.panel{background:rgba(38,30,24,.94);border-color:var(--line)}
+.cash{border-radius:16px;padding:8px 14px 9px}
+.speed{border-radius:999px;padding:4px}
+.speed button{border-radius:999px;min-width:38px;height:36px;padding:0 8px}
+.speed button.on{background:var(--ink);color:var(--paper)}
+.layer{border-color:var(--line)}
+.layer.on{background:var(--ink);color:var(--paper)}
+.bar{left:50%;right:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);display:flex;gap:2px;padding:6px;
+  border:1px solid var(--line);border-radius:26px;background:var(--paper);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.bar button{width:min(66px,calc((100vw - 44px)/5));height:58px;padding:0;justify-content:center;border-radius:20px;font-size:11px;letter-spacing:.05em}
+.bar button.on{background:#3b2f26;color:var(--ink)}
+.bar button.on::before{content:none}
+.bar .dot{top:4px}
+body.picking .bar,body.picking .hud .layer{display:none}
+.sheet{bottom:calc(env(safe-area-inset-bottom,0px) + 96px);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+body.picking .sheet{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+.card{border:1px solid var(--line);border-radius:22px;padding:8px 16px 16px;margin-bottom:0;box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.card:not(.compact)::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.card.compact{padding:12px 12px 12px 16px}
+.card .sub{font-family:var(--body);letter-spacing:0;text-transform:none;font-size:13px}
+.card h3{color:var(--muted);font-size:12px;letter-spacing:.12em}
+.x{width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:999px;font-size:20px;flex:none}
+.btn{border-radius:12px;border-color:var(--line)}
+.btn.pri{border-color:var(--ink)}
+.stat{border-radius:12px;border-color:transparent}
+.mini button{border-radius:12px;border-color:var(--line)}
+.hint{top:calc(env(safe-area-inset-top,0px) + 76px);border-color:var(--line);background:rgba(38,30,24,.94)}
+.hint button{background:#3b2f26}
+.toast{border-radius:14px;border-color:var(--line);border-left-width:4px;background:var(--paper)}
+.toast.good{border-left-color:var(--go)}.toast.bad{border-left-color:var(--stop)}
+@media (hover:hover){.bar button:not(.on):hover{color:var(--ink);background:rgba(246,234,216,.06)}}
 </style>
 
-<canvas id="map"></canvas>
+<canvas id="map" role="img" aria-label="Transit map. Use the dock below to build and manage lines."></canvas>
 
 <div class="hud">
   <div class="hudl"><div class="cash panel"><div class="amt" id="cash">$0</div><div class="date" id="date">Jan 1960</div></div><button class="layer panel" id="regionBtn">Region</button></div>
@@ -170,15 +211,15 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   </div><button class="layer panel" id="layer">Map: clean</button></div>
 </div>
 <div class="hint" id="hint" hidden><span id="hintText"></span><button id="hintUndo" hidden>Undo</button><button id="hintCancel">Cancel</button></div>
-<div class="toasts" id="toasts"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <div class="sheet" id="sheet" hidden><div class="card" id="card"></div></div>
 
 <nav class="bar panel" id="bar">
-  <button data-tool="lines"><span class="dot" id="ldot" hidden>0</span><svg viewBox="0 0 24 24"><path d="M4 18c3 0 4-12 8-12s5 12 8 12"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="20" cy="18" r="2"/></svg>Lines</button>
-  <button data-tool="build"><svg viewBox="0 0 24 24"><path d="M8 3v18M16 3v18M5 6h14M5 10.5h14M5 15h14M5 19.5h14"/></svg>Build</button>
-  <button data-tool="business"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>Business</button>
-  <button data-tool="tenders"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg>Tenders<span class="dot" id="tdot" hidden>0</span></button>
-  <button data-tool="company"><svg viewBox="0 0 24 24"><path d="M4 20V10l5-3v13M9 20V5l7-2v17M16 20V9l4 2v9M3 20h18"/></svg>Company</button>
+  <button data-tool="lines"><span class="dot" id="ldot" hidden>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 4-12 8-12s5 12 8 12"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="20" cy="18" r="2"/></svg>Lines</button>
+  <button data-tool="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18M5 6h14M5 10.5h14M5 15h14M5 19.5h14"/></svg>Build</button>
+  <button data-tool="business"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>Business</button>
+  <button data-tool="tenders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg>Tenders<span class="dot" id="tdot" hidden>0</span></button>
+  <button data-tool="company"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l5-3v13M9 20V5l7-2v17M16 20V9l4 2v9M3 20h18"/></svg>Company</button>
 </nav>
 
 <script>
@@ -191,7 +232,9 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 const NAMES = ['Ashford','Bramwick','Coldharbour','Dunmere','Eastreach','Fenwick','Galloway Cross','Holtby','Ivelton','Kestrel Bay','Larkhill','Millbrook','Northam','Oakhurst','Pellow','Redcliff','Stanmoor','Thornbury','Upton Vale','Wexley'];
 const VILLAGES = ['Ashby Green','Birch End','Cobb Hollow','Dovecote','Elm Wick','Foxley','Gorse Hill','Hatherley','Inchmoor','Juniper Ford','Kilby','Low Marsh','Mossbank','Nettlecombe','Orchard End','Pike Bridge'];
 const IND_NAMES = { farm:['Greenacre Farm','Hollow Fields','Ridgeway Farm','Brookside Farm'], mine:['Blackrock Mine','Copperdale Mine','Ironhill Quarry'], factory:['Northgate Works','Riverside Mill','Eastfield Plant'] };
-const LINE_COLORS = ['#e4572e','#1f77b4','#2a9d5c','#8e44ad','#e09f1f','#c2185b','#17a2b8','#6d4c41','#ff7f11','#3949ab','#7cb342','#5d6d7e'];
+const LINE_COLORS = ['#ff6b4a','#4aa8ff','#3ccf7e','#f25fa6','#ffc23d','#e8467c','#2fd0e0','#c9925f','#ff9a3c','#5b8cff','#a5d84a','#9fb0bc'];
+const OLD_LINE_COLORS = ['#e4572e','#1f77b4','#2a9d5c','#8e44ad','#e09f1f','#c2185b','#17a2b8','#6d4c41','#ff7f11','#3949ab','#7cb342','#5d6d7e'];
+const newLineColor = c => LINE_COLORS[OLD_LINE_COLORS.indexOf(c)] ?? c;
 const GRASS = 0, FOREST = 1, WATER = 2, HILL = 3;
 const TOWN_TYPES = {
   capital:   { name:'Capital',         attr:1.6 },
@@ -204,9 +247,9 @@ const TOWN_TYPES = {
   farming:   { name:'Farming village', attr:0.6 },
 };
 const IND = {
-  farm:    { name:'Farm',    cargo:'food',  rate:7, color:'#6a9a2e', glyph:'F' },
-  mine:    { name:'Mine',    cargo:'ore',   rate:10, color:'#8a6a4a', glyph:'M' },
-  factory: { name:'Factory', cargo:'goods', rate:3, color:'#4f5d8a', glyph:'G' },
+  farm:    { name:'Farm',    cargo:'food',  rate:7, color:'#7fb23a', glyph:'F' },
+  mine:    { name:'Mine',    cargo:'ore',   rate:10, color:'#b08560', glyph:'M' },
+  factory: { name:'Factory', cargo:'goods', rate:3, color:'#6f86c4', glyph:'G' },
 };
 const CARGO = { food:'Food', ore:'Ore', goods:'Goods' };
 const accepts = (good,p) => good==='food' ? (p.kind==='town'||p.kind==='village') : good==='ore' ? (p.kind==='industry'&&p.type==='factory') : p.kind==='town';
@@ -289,6 +332,8 @@ const money = n => (n<0?'-$':'$') + Math.abs(Math.round(n)).toLocaleString('en-U
 const signed = n => (n>=0?'+':'') + money(n);
 const idx = (x,y) => y*W+x;
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+// Names come from player typing and AI-made maps and are put into the page unescaped in many places, so strip HTML-active characters once at entry.
+const cleanName = s => String(s).replace(/[<>"]/g,'');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
 
@@ -297,7 +342,7 @@ let S = null;
 let roads, rails, planned, terrain, placeTile;
 let linePaths = new Map(), overlay = [], laneOff = new Map();
 let mailRates = new Map(), routes = new Map(), fRoutes = new Map(), rates = new Map(), lineCount = new Map();
-let railSegsW = [], roadSegsW = [];
+let railSegsW = [], roadSegsW = [], trackPos = { road:new Map(), rail:new Map() };
 let problemLines = new Map();
 const prefs = () => (S.prefs ||= { vehicles:true, waits:true, pops:true, rival:false, sound:true, night:true });
 const RESEARCH = {
@@ -543,7 +588,7 @@ const small = p => p.kind!=='town';
 function farFrom(list,x,y,sm){ return list.every(o => Math.max(Math.abs(o.x-x),Math.abs(o.y-y)) >= ((sm||small(o)) ? 3 : 4)); }
 function clearFor(ter,p){ const rr=small(p)?0:1; for(let dy=-rr;dy<=rr;dy++) for(let dx=-rr;dx<=rr;dx++) ter[idx(p.x+dx,p.y+dy)]=GRASS; }
 function mkPlace(list,name,x,y,kind,type,size){
-  const p={ id:list.length, name, x, y, kind, type, pop:0, draw:0, waiting:{}, cwait:{}, boarded:0, lost:0, arrivals:0, arrLast:0, transfers:0,
+  const p={ id:list.length, name:cleanName(name), x, y, kind, type, pop:0, draw:0, waiting:{}, cwait:{}, boarded:0, lost:0, arrivals:0, arrLast:0, transfers:0,
     rating:0.3, growth:0, airport:false, prod:1, produced:0, shipped:0, shipShare:0, oreMonth:0, oreLast:0, supplied:0 };
   if(kind==='attraction') p.draw=Math.round(size); else if(kind!=='industry') p.pop=Math.round(size);
   list.push(p); return p;
@@ -668,7 +713,7 @@ function geoWorld(geo, seed){
   }
   list.forEach(p=>clearFor(ter,p));
   const plannedLines=(Array.isArray(geo.roads)?geo.roads:[]).slice(0,20).map(l=>Array.isArray(l)?l.filter(q=>Array.isArray(q)&&ok(q[0])&&ok(q[1])).slice(0,60).map(q=>toG(q[0],q[1])):[]).filter(l=>l.length>=2);
-  return { ter, places:list, plannedLines, region: typeof geo.region==='string' ? geo.region.slice(0,40) : null };
+  return { ter, places:list, plannedLines, region: typeof geo.region==='string' ? cleanName(geo.region).slice(0,40) : null };
 }
 function rasterPlanned(pts){
   const tiles=[]; let lx=null, ly=null;
@@ -718,14 +763,15 @@ function hydrate(){
   for(const p of S.towns){ const rr=small(p)?0:1; for(let dy=-rr;dy<=rr;dy++) for(let dx=-rr;dx<=rr;dx++) placeTile[idx(p.x+dx,p.y+dy)]=p.id; }
   ensureRivals();
   buildHarbour();
+  for(const l of S.lines) l.color=newLineColor(l.color); for(const rt of S.intl||[]) rt.color=newLineColor(rt.color);
   linePaths=new Map();
   for(const l of S.lines){ const lp=buildLinePath(l.mode,l.stops,true); linePaths.set(l.id, lp.pts?lp:{pts:[],cum:[],stopPos:[]}); }
   buildOverlay(); computeAll(); ensureStats();
 }
 function serialize(){ S.roads=Array.from(roads); S.rails=Array.from(rails); S.planned=Array.from(planned); return JSON.stringify(S,(k,v)=>k==='_rt'?undefined:(v instanceof Uint8Array||v instanceof Int16Array)?Array.from(v):v); }
-let saveDirty=false, lastSave=0;
+let saveDirty=false, lastSave=0, saveFailed=false;
 function requestSave(){ saveDirty=true; }
-function save(){ saveDirty=false; lastSave=performance.now(); if(S) S.savedAt=Date.now(); try{ localStorage.setItem(SAVE_KEY, serialize()); }catch(e){} }
+function save(){ if(ui.test) return; saveDirty=false; lastSave=performance.now(); if(S) S.savedAt=Date.now(); try{ localStorage.setItem(SAVE_KEY, serialize()); saveFailed=false; }catch(e){ if(!saveFailed) toast('Could not save: storage on this device is full or blocked. Make a backup from Company.','bad'); saveFailed=true; } }
 function loadGame(raw){
   try{ const d=JSON.parse(raw); if(!d||d.v!==3||!Array.isArray(d.towns)) return false; S=d; S.legacy=loadLegacy(); saveLegacy(S.legacy); if(!S.companyId) S.companyId=(S.sold?'sold-':'')+Date.now().toString(36)+Math.random().toString(36).slice(2,8); S.others=S.others||[]; S.intl=S.intl||[]; S.perf=S.perf||{rev:0,last:0}; S.nextIntl=S.nextIntl||1; S.projects=S.projects||[]; S.nextProj=S.nextProj||1; S.land=S.land||[]; S.tunnels=S.tunnels||[]; S.requests=S.requests||[]; hydrate(); renderStatic(); return true; }
   catch(e){ return false; }
@@ -958,10 +1004,40 @@ function vehWorld(v){
     let tx=2*u*(c[0]-a[0])+2*f*(b[0]-c[0]), ty=2*u*(c[1]-a[1])+2*f*(b[1]-c[1]); if(v.dir<0){tx=-tx;ty=-ty;}
     return { x:x*T+T/2, y:y*T+T/2, ang:Math.atan2(ty,tx), air:true };
   }
+  if(lp.spts&&lp.spts.length===n){ const p=lp.spts, a2=p[i], b2=p[i+1], c0=p[Math.max(i-1,0)], c3=p[Math.min(i+2,n-1)];
+    // heading blends the neighbouring steps so vehicles turn smoothly instead of snapping at each tile
+    let dx=(b2[0]-a2[0])*2+(a2[0]-c0[0])*(1-f)+(c3[0]-b2[0])*f, dy=(b2[1]-a2[1])*2+(a2[1]-c0[1])*(1-f)+(c3[1]-b2[1])*f; if(v.dir<0){ dx=-dx; dy=-dy; }
+    return { x:a2[0]+(b2[0]-a2[0])*f, y:a2[1]+(b2[1]-a2[1])*f, ang:Math.atan2(dy,dx) }; }
   const lane=laneOff.get(v.line+':'+segKey(lp.path[i],lp.path[i+1])) || [0,0];
   let dx=b[0]-a[0], dy=b[1]-a[1]; if(v.dir<0){ dx=-dx; dy=-dy; }
   return { x:(a[0]+(b[0]-a[0])*f)*T+T/2+lane[0], y:(a[1]+(b[1]-a[1])*f)*T+T/2+lane[1], ang:Math.atan2(dy,dx) };
 }
+// Lines follow the tile grid; round them for drawing. One point per tile step (lane jogs averaged), cut at every
+// stop so the curve always passes through its stations, and each piece smoothed with its ends held in place.
+function smoothLine(segs,pins,tilePts){
+  if(!segs.length) return [];
+  const p=[[segs[0][0],segs[0][1]]];
+  segs.forEach((s,k)=>{ const n=segs[k+1]; p.push(n?[(s[2]+n[0])/2,(s[3]+n[1])/2]:[s[2],s[3]]); });
+  const cuts=[...new Set([0,...pins.filter(k=>k>0&&k<p.length-1),p.length-1])].sort((a,b)=>a-b);
+  let out=[];
+  for(let n=0;n<cuts.length-1;n++){ const q=smoothPiece(p.slice(cuts[n],cuts[n+1]+1),tilePts); out=out.concat(n?q.slice(1):q); }
+  return out;
+}
+function chaikin2(p){
+  for(let r=0;r<2;r++){ const o=[p[0]];
+    for(let i=0;i<p.length-1;i++){ const a=p[i], b=p[i+1]; o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]); }
+    o.push(p[p.length-1]); p=o; }
+  return p;
+}
+function smoothPiece(p,tilePts){
+  // average over 3 tiles each side: wide sweeping bends, straight runs stay straight. Past an end the piece is
+  // mirrored through its end point, so the ends stay exactly in place yet the last tiles round off too.
+  const n=p.length-1, at=k=>{ if(k<0){ const q=p[Math.min(-k,n)]; return [2*p[0][0]-q[0],2*p[0][1]-q[1]]; }
+    if(k>n){ const q=p[Math.max(2*n-k,0)]; return [2*p[n][0]-q[0],2*p[n][1]-q[1]]; } return p[k]; };
+  p=p.map((q,i)=>{ if(i===0||i===n) return q; let x=0,y=0; for(let d=-3;d<=3;d++){ const r=at(i+d); x+=r[0]; y+=r[1]; } return [x/7,y/7]; });
+  return tilePts?p:chaikin2(p);
+}
+function tracePoly(c,p){ c.beginPath(); p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); }
 function buildOverlay(){
   netVer++;
   const seg=new Map();
@@ -977,10 +1053,10 @@ function buildOverlay(){
   for(const l of S.lines){ const lp=linePaths.get(l.id); if(!lp||!lp.pts) continue;
     if(lp.straight){ overlay.push({ id:l.id, color:l.color, mode:'metro', segs:lp.pts.slice(0,-1).map((a,i)=>[a[0]*T+T/2,a[1]*T+T/2,lp.pts[i+1][0]*T+T/2,lp.pts[i+1][1]*T+T/2]) }); continue; }
     if(!lp.path){ overlay.push({ id:l.id, color:l.color, mode:'air', arcs:lp.pts.slice(0,-1).map((a,i)=>[a,lp.pts[i+1]]) }); continue; }
-    const segs=[];
+    const segs=[], stopTiles=new Set(l.stops.map(id=>idx(P(id).x,P(id).y)));
     for(let k=0;k<lp.path.length-1;k++){ const i=lp.path[k], j=lp.path[k+1], off=laneOff.get(l.id+':'+segKey(i,j))||[0,0];
       segs.push([(i%W)*T+T/2+off[0], ((i/W)|0)*T+T/2+off[1], (j%W)*T+T/2+off[0], ((j/W)|0)*T+T/2+off[1]]); }
-    overlay.push({ id:l.id, color:l.color, mode:l.mode, segs });
+    overlay.push({ id:l.id, color:l.color, mode:l.mode, segs, path:lp.path, stopTiles, poly:null });
   }
 }
 
@@ -1367,7 +1443,7 @@ const townOf = (reg,id) => { const o=regionObj(reg); return o ? o.towns[id] : nu
 function haversine(a,b){ if(a.lat==null||b.lat==null) return null; const R=6371, toR=Math.PI/180, dLa=(b.lat-a.lat)*toR, dLo=(b.lon-a.lon)*toR;
   const h=Math.sin(dLa/2)**2+Math.cos(a.lat*toR)*Math.cos(b.lat*toR)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
 function updateRegionBtn(){ const n=(S.others||[]).length; $('regionBtn').textContent=(S.region||'Random map')+(n?` · ${n+1} regions`:' · Regions'); }
-function uniqueRegionName(n){ let name=n||'New region', k=2; while(allRegions().some(o=>o.region===name)) name=`${n} ${k++}`; return name; }
+function uniqueRegionName(n){ n=cleanName(n||''); let name=n||'New region', k=2; while(allRegions().some(o=>o.region===name)) name=`${n} ${k++}`; return name; }
 function openRegion(world, seed){
   if(S.money<REGION_COST) return false;
   S.money-=REGION_COST; S.m.build+=REGION_COST;
@@ -1519,6 +1595,44 @@ function intlSection(p){
       :`<p class="note">No links possible yet. Build an airport here and in a town in another region, or lay track to a border town on both maps.</p>`)
     :`<div class="btns"><button class="btn" data-act="intlFind" data-id="${p.id}">Link to another region…</button></div>`}`;
 }
+// Map colours. Ground colours (land, water, coast, ink, muted, cas, halo) are set every frame by setGround().
+const MC = { land:'#4d3c2f', water:'#1c3638', coast:'#94735a', planned:'rgba(246,234,216,.3)', road:'rgba(246,234,216,.07)', roadEdge:'rgba(246,234,216,.13)', railTie:'rgba(246,234,216,.32)', rail:'rgba(246,234,216,.62)',
+  ink:'#e3e2da', muted:'#9aa59f', cas:'#161c1a', freight:'#8f9a95', rent:'#8fd6b3', anchor:'#4aa8ff', layerRoad:'#7d8a85', layerRail:'#c9d1cc', rival:'rgba(160,172,166,.55)', halo:'rgba(22,28,26,.92)' };
+const GROUND = { day:{ water:'#1c3638', land:'#4d3c2f', coast:'#94735a', ink:'#f6ead8', muted:'#cdbca6' },
+  night:{ water:'#0e151b', land:'#1d262e', coast:'#2f4a5a', ink:'#ece9e1', muted:'#9aa59f' } };
+const hexRgb = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mixHex = (a,b,k) => { const p=hexRgb(a), q=hexRgb(b); return '#'+p.map((v,i)=>Math.round(v+(q[i]-v)*k).toString(16).padStart(2,'0')).join(''); };
+// 0 = day, 1 = night: a four-minute cycle while "Day and night" is on, otherwise always day.
+function nightK(){ if(!prefs().night) return 0; const ph=(performance.now()/1000%240)/240, dk=(1-Math.cos(ph*Math.PI*2))/2; return clamp((dk-0.3)/0.4,0,1); }
+function setGround(k){ for(const key in GROUND.day) MC[key]=mixHex(GROUND.day[key],GROUND.night[key],k); MC.cas=MC.land; MC.halo=MC.land; }
+// Smooth outlines (coast, hills, forests): marching squares over a tile grid at tile centres, then three Chaikin passes.
+let landPath=null;
+function contourPath(inside){
+  const nx=W+2, ny=H+2, v=[];
+  for(let j=0;j<ny;j++){ v[j]=[]; for(let i=0;i<nx;i++){ const x=i-1, y=j-1; v[j][i]=(x<0||y<0||x>=W||y>=H||!inside(idx(x,y)))?-0.5:0.5; } }
+  const segs=[], lerp=(a,b,va,vb)=>a+(b-a)*(va/(va-vb));
+  for(let j=0;j<ny-1;j++) for(let i=0;i<nx-1;i++){
+    const a=v[j][i], b=v[j][i+1], c=v[j+1][i+1], d=v[j+1][i], pts=[];
+    if((a>0)!==(b>0)) pts.push([lerp(i,i+1,a,b),j]);
+    if((b>0)!==(c>0)) pts.push([i+1,lerp(j,j+1,b,c)]);
+    if((d>0)!==(c>0)) pts.push([lerp(i,i+1,d,c),j+1]);
+    if((a>0)!==(d>0)) pts.push([i,lerp(j,j+1,a,d)]);
+    if(pts.length===2) segs.push(pts); else if(pts.length===4){ segs.push([pts[0],pts[1]]); segs.push([pts[2],pts[3]]); }
+  }
+  const key=p=>p[0]+','+p[1], by=new Map();
+  segs.forEach((sg,k)=>{ for(const p of sg){ const kk=key(p); if(!by.has(kk)) by.set(kk,[]); by.get(kk).push(k); } });
+  const used=new Set(), path=new Path2D();
+  const chaikin=pts=>pts.flatMap((p,i)=>{ const q=pts[(i+1)%pts.length]; return [[p[0]*.75+q[0]*.25,p[1]*.75+q[1]*.25],[p[0]*.25+q[0]*.75,p[1]*.25+q[1]*.75]]; });
+  for(let k=0;k<segs.length;k++){
+    if(used.has(k)) continue; used.add(k);
+    let loop=[segs[k][0],segs[k][1]];
+    for(;;){ const last=loop[loop.length-1], nxt=(by.get(key(last))||[]).find(n=>!used.has(n)); if(nxt==null) break; used.add(nxt); const sg=segs[nxt]; loop.push(key(sg[0])===key(last)?sg[1]:sg[0]); }
+    if(loop.length<3) continue;
+    loop=chaikin(chaikin(chaikin(loop)));
+    loop.forEach((p,n)=>{ const x=(p[0]-1)*T+T/2, y=(p[1]-1)*T+T/2; n?path.lineTo(x,y):path.moveTo(x,y); }); path.closePath();
+  }
+  return path;
+}
 function drawIntl(c){
   const routes2=(S.intl||[]).filter(rt=>rt.a.r===S.region||rt.b.r===S.region); if(!routes2.length) return;
   const t0=performance.now()/1000;
@@ -1533,9 +1647,9 @@ function drawIntl(c){
     if(rt.veh.length){ const f=(t0*0.08*(rt.mode==='air'?2:1))%1; c.fillStyle=rt.color; c.beginPath(); c.arc(x0+(x1-x0)*f,y0+(y1-y0)*f,5,0,7); c.fill(); }
     c.globalAlpha=1;
     const lx=x0+dx*Math.max(0,len-T*2.5), ly=y0+dy*Math.max(0,len-T*2.5), txt=(rt.mode==='air'?'✈ ':rt.mode==='sea'?'⛴ ':'🚆 ')+there.name;
-    c.font='700 12px Barlow, system-ui, sans-serif'; const w=c.measureText(txt).width+12;
-    c.fillStyle='#fff'; roundRect(c,lx-w/2,ly-10,w,20,10); c.fill(); c.strokeStyle=rt.color; c.lineWidth=2; c.stroke();
-    c.fillStyle='#1b2128'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(txt,lx,ly+0.5); c.textAlign='left';
+    c.font='700 12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; const w=c.measureText(txt).width+12;
+    c.fillStyle=MC.cas; roundRect(c,lx-w/2,ly-10,w,20,10); c.fill(); c.strokeStyle=rt.color; c.lineWidth=2; c.stroke();
+    c.fillStyle=MC.ink; c.textAlign='center'; c.textBaseline='middle'; c.fillText(txt,lx,ly+0.5); c.textAlign='left';
   }
 }
 
@@ -1557,33 +1671,60 @@ function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x
 
 function renderStatic(){ netVer++; }
 function renderBase(){
-  const c=sx; c.setTransform(NS,0,0,NS,0,0);
-  c.fillStyle='#f1f0ea'; c.fillRect(0,0,W*T,H*T);
-  c.fillStyle='#c9dde9';
-  for(let i=0;i<W*H;i++) if(terrain[i]===WATER) c.fillRect((i%W)*T,((i/W)|0)*T,T,T);
-  c.fillStyle='#b3cddd';
-  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=idx(x,y); if(terrain[i]!==WATER) continue;
-    if(y>0&&terrain[i-W]!==WATER) c.fillRect(x*T,y*T,T,1.5); if(y<H-1&&terrain[i+W]!==WATER) c.fillRect(x*T,y*T+T-1.5,T,1.5);
-    if(x>0&&terrain[i-1]!==WATER) c.fillRect(x*T,y*T,1.5,T); if(x<W-1&&terrain[i+1]!==WATER) c.fillRect(x*T+T-1.5,y*T,1.5,T); }
+  const c=sx; c.setTransform(NS,0,0,NS,0,0); c.clearRect(0,0,W*T,H*T);
+  landPath=contourPath(i=>terrain[i]!==WATER);
   const ctr=i=>[(i%W)*T+T/2, ((i/W)|0)*T+T/2];
   const segsFor=(p,own)=>{ const out=[]; for(let i=0;i<W*H;i++){ if(!p(i)) continue; const x=i%W, y=(i/W)|0;
     for(const j of [x<W-1?i+1:-1, y<H-1?i+W:-1]) if(j>=0 && p(j) && (own[i]||own[j]) && !(placeTile[i]>=0&&placeTile[j]>=0)) out.push([i,j]); } return out; };
-  const stroke=(segs,col,w,dash,cap)=>{ c.strokeStyle=col; c.lineWidth=w; c.lineCap=cap||'round'; c.setLineDash(dash||[]); c.beginPath(); for(const [i,j] of segs){ c.moveTo(...ctr(i)); c.lineTo(...ctr(j)); } c.stroke(); c.setLineDash([]); };
+  // Track and roads are tile edges. Relax the whole network: every tile moves halfway to the average of its
+  // neighbours, ten times over, so steps and bends iron out into curves; towns and dead ends stay put.
+  const relax=segs=>{
+    const adj=new Map(), add=(a,b)=>{ if(!adj.has(a)) adj.set(a,[]); adj.get(a).push(b); };
+    for(const [i,j] of segs){ add(i,j); add(j,i); }
+    let pos=new Map([...adj.keys()].map(n=>[n,ctr(n)]));
+    for(let it=0;it<10;it++){ const nx=new Map();
+      for(const [n,ns] of adj){ const p=pos.get(n); if(placeTile[n]>=0||ns.length===1){ nx.set(n,p); continue; }
+        let x=0,y=0; for(const m of ns){ const q=pos.get(m); x+=q[0]; y+=q[1]; } nx.set(n,[(p[0]+x/ns.length)/2,(p[1]+y/ns.length)/2]); }
+      pos=nx; }
+    return pos;
+  };
+  // join edges into stretches between junctions, dead ends and towns, so each can be drawn as one smooth stroke
+  const chainsOf=segs=>{
+    const adj=new Map(), add=(a,b)=>{ if(!adj.has(a)) adj.set(a,[]); adj.get(a).push(b); };
+    for(const [i,j] of segs){ add(i,j); add(j,i); }
+    const used=new Set(), ek=(a,b)=>a<b?a+'-'+b:b+'-'+a, out=[], stop=n=>adj.get(n).length!==2||placeTile[n]>=0;
+    const walk=(a,b)=>{ const ch=[a,b]; used.add(ek(a,b)); let prev=a, cur=b;
+      while(!stop(cur)){ const nx=adj.get(cur).find(n=>n!==prev); if(nx==null||used.has(ek(cur,nx))) break; used.add(ek(cur,nx)); ch.push(nx); prev=cur; cur=nx; }
+      return ch; };
+    for(const [a,ns] of adj) if(stop(a)) for(const b of ns) if(!used.has(ek(a,b))) out.push(walk(a,b));
+    for(const [a,ns] of adj) for(const b of ns) if(!used.has(ek(a,b))) out.push(walk(a,b)); // closed loops
+    return out;
+  };
+  const polys=(segs,pos)=>chainsOf(segs).map(ch=>chaikin2(ch.map(n=>pos.get(n)||ctr(n))));
+  const stroke=(segs,pos,col,w,dash,cap)=>{ c.strokeStyle=col; c.lineWidth=w; c.lineCap=cap||'round'; c.lineJoin='round'; c.setLineDash(dash||[]); c.beginPath();
+    for(const p of polys(segs,pos)) p.forEach((q,k)=>k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
+    c.stroke(); c.setLineDash([]); };
   const plannedSegs=segsFor(i=>planned[i]===1&&!roads[i], planned);
-  stroke(plannedSegs,'#b9c0c7',2,[2,5]);
-  const rs=segsFor(roadPass,roads), ts=segsFor(railPass,rails);
-  roadSegsW=rs.map(([i,j])=>[...ctr(i),...ctr(j)]); railSegsW=ts.map(([i,j])=>[...ctr(i),...ctr(j)]);
-  stroke(rs.filter(([i,j])=>terrain[i]===WATER||terrain[j]===WATER),'#aab3bb',9);
-  stroke(rs,'#d5d9dd',6);
-  stroke(ts.filter(([i,j])=>terrain[i]===WATER||terrain[j]===WATER),'#aab3bb',9);
-  stroke(ts,'#8a9198',6,[1.2,3.5],'butt'); stroke(ts,'#5f666d',2);
-  stroke(ts.filter(([i,j])=>(rails[i]>=2||placeTile[i]>=0)&&(rails[j]>=2||placeTile[j]>=0)&&(rails[i]>=2||rails[j]>=2)),'#c9a227',2.4);
-  stroke(ts.filter(([i,j])=>(rails[i]>=3||placeTile[i]>=0)&&(rails[j]>=3||placeTile[j]>=0)&&(rails[i]>=3||rails[j]>=3)),'#7b4fd8',2.4);
+  stroke(plannedSegs,relax(plannedSegs),MC.planned,2,[2,5]);
+  const rs=segsFor(roadPass,roads), ts=segsFor(railPass,rails), rp=relax(rs), tp=relax(ts);
+  trackPos={ road:rp, rail:tp };
+  roadSegsW=polys(rs,rp); railSegsW=polys(ts,tp); // smoothed polylines, for the Railways and Roads views
+  const wet=([i,j])=>terrain[i]===WATER||terrain[j]===WATER;
+  stroke(rs.filter(wet),rp,MC.roadEdge,9);
+  stroke(rs,rp,MC.road,6);
+  stroke(ts.filter(wet),tp,MC.roadEdge,9);
+  stroke(ts,tp,MC.railTie,6,[1.2,3.5],'butt'); stroke(ts,tp,MC.rail,2);
+  stroke(ts.filter(([i,j])=>(rails[i]>=2||placeTile[i]>=0)&&(rails[j]>=2||placeTile[j]>=0)&&(rails[i]>=2||rails[j]>=2)),tp,'#c9a227',2.4);
+  stroke(ts.filter(([i,j])=>(rails[i]>=3||placeTile[i]>=0)&&(rails[j]>=3||placeTile[j]>=0)&&(rails[i]>=3||rails[j]>=3)),tp,'#2fd0e0',2.4);
   // terrain detail layer (shown while building)
-  const t=tx; t.clearRect(0,0,W*T,H*T);
+  // hills and forests as smooth soft patches (same outlines as the coast), with a little texture inside
+  const t=tx; t.clearRect(0,0,W*T,H*T); t.lineJoin='round';
+  const hills=contourPath(i=>terrain[i]===HILL), woods=contourPath(i=>terrain[i]===FOREST);
+  t.fillStyle='rgba(214,170,104,.2)'; t.fill(hills,'evenodd'); t.strokeStyle='rgba(214,170,104,.35)'; t.lineWidth=1.5; t.stroke(hills);
+  t.fillStyle='rgba(120,170,96,.2)'; t.fill(woods,'evenodd'); t.strokeStyle='rgba(120,170,96,.35)'; t.lineWidth=1.5; t.stroke(woods);
   for(let i=0;i<W*H;i++){ const k=terrain[i], px=(i%W)*T, py=((i/W)|0)*T;
-    if(k===HILL){ t.fillStyle='rgba(176,140,86,.35)'; t.fillRect(px,py,T,T); t.strokeStyle='rgba(120,90,50,.45)'; t.lineWidth=1.2; t.beginPath(); t.arc(px+T/2,py+T*0.85,T*0.36,Math.PI*1.15,Math.PI*1.85); t.stroke(); }
-    if(k===FOREST){ t.fillStyle='rgba(96,150,84,.3)'; t.fillRect(px,py,T,T); t.fillStyle='rgba(60,110,55,.45)'; for(let n=0;n<2;n++){ t.beginPath(); t.arc(px+5+hash(i*3+n)*(T-10),py+5+hash(i*7+n)*(T-10),3.5,0,7); t.fill(); } }
+    if(k===HILL&&hash(i)<0.5){ t.strokeStyle='rgba(214,170,104,.45)'; t.lineWidth=1.4; t.beginPath(); t.arc(px+T/2,py+T*0.85,T*0.36,Math.PI*1.15,Math.PI*1.85); t.stroke(); }
+    if(k===FOREST){ t.fillStyle='rgba(120,170,96,.4)'; t.beginPath(); t.arc(px+6+hash(i*3)*(T-12),py+6+hash(i*7)*(T-12),3.5,0,7); t.fill(); }
   }
 }
 
@@ -1592,16 +1733,25 @@ function ensureNet(layer,focus,far){
   const key=[netVer,layer,focus,far,showRival,ui.tool==='road'||ui.tool==='rail',layer==='problems'?[...problemLines].map(e=>e.join(':')).join('.'):''].join('|');
   if(key===netKey) return; netKey=key;
   renderBase();
+  // lines sit on their relaxed track (sea lines have none and are smoothed on their own); vehicles use the same points
+  for(const o of overlay) if(o.path){ const lp=linePaths.get(o.id), pos=trackPos[o.mode];
+    let pts;
+    if(pos){ pts=o.path.map((t,k)=>{ const p=pos.get(t)||[(t%W)*T+T/2,((t/W)|0)*T+T/2], a=o.segs[k-1], b=o.segs[k];
+      const off=(s2,t2)=>[s2[0]-((t2%W)*T+T/2), s2[1]-(((t2/W)|0)*T+T/2)], oa=a?off([a[2],a[3]],t):null, ob=b?off([b[0],b[1]],t):null;
+      const ox=oa&&ob?(oa[0]+ob[0])/2:(oa||ob)[0], oy=oa&&ob?(oa[1]+ob[1])/2:(oa||ob)[1]; return [p[0]+ox,p[1]+oy]; }); }
+    else pts=smoothLine(o.segs, o.path.map((t,k)=>o.stopTiles.has(t)?k:-1).filter(k=>k>=0), true);
+    if(lp) lp.spts=pts;
+    o.poly=chaikin2(pts); }
   const c=sx; c.setTransform(NS,0,0,NS,0,0);
   if(layer==='terrain'||ui.tool==='road'||ui.tool==='rail') c.drawImage(tt,0,0);
   if(layer==='rail'||layer==='road'){
     const segs=layer==='rail'?railSegsW:roadSegsW;
-    c.lineCap='round'; c.strokeStyle=layer==='rail'?'#2b3138':'#59626b'; c.lineWidth=layer==='rail'?5:6; c.beginPath(); for(const s of segs){ c.moveTo(s[0],s[1]); c.lineTo(s[2],s[3]); } c.stroke();
-    if(layer==='rail'){ c.strokeStyle='#fff'; c.lineWidth=1.6; c.setLineDash([4,4]); c.beginPath(); for(const s of segs){ c.moveTo(s[0],s[1]); c.lineTo(s[2],s[3]); } c.stroke(); c.setLineDash([]); }
+    c.lineCap='round'; c.lineJoin='round'; c.strokeStyle=layer==='rail'?MC.layerRail:MC.layerRoad; c.lineWidth=layer==='rail'?5:6; c.beginPath(); for(const p of segs) p.forEach((q,k)=>k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); c.stroke();
+    if(layer==='rail'){ c.strokeStyle='rgba(0,0,0,.45)'; c.lineWidth=1.6; c.setLineDash([4,4]); c.beginPath(); for(const p of segs) p.forEach((q,k)=>k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); c.stroke(); c.setLineDash([]); }
   }
   // rival services
   if(showRival){
-  c.strokeStyle='rgba(110,118,126,.55)'; c.lineWidth=3; c.setLineDash([2,6]); c.lineCap='round';
+  c.strokeStyle=MC.rival; c.lineWidth=3; c.setLineDash([2,6]); c.lineCap='round';
   for(const rv of activeRivals()) for(const r of rv.routes){ const a=P(r.a), b=P(r.b); c.beginPath(); c.moveTo(a.x*T+T/2,a.y*T+T/2); c.lineTo(b.x*T+T/2,b.y*T+T/2); c.stroke(); }
   c.setLineDash([]); }
   for(const pj of S.projects||[]){ if(pj.kind!=='bridge') continue;
@@ -1621,11 +1771,11 @@ function ensureNet(layer,focus,far){
       for(const [a,b] of o.arcs){ const k=airCtrl(a,b); c.beginPath(); c.moveTo(a[0]*T+T/2,a[1]*T+T/2); c.quadraticCurveTo(k[0]*T+T/2,k[1]*T+T/2,b[0]*T+T/2,b[1]*T+T/2); c.stroke(); }
       c.setLineDash([]); continue;
     }
-    if(o.mode==='metro'){ c.lineCap='butt'; c.strokeStyle='#1b2128'; c.lineWidth=far?7:9; c.beginPath(); for(const s2 of o.segs){ c.moveTo(s2[0],s2[1]); c.lineTo(s2[2],s2[3]); } c.stroke();
+    if(o.mode==='metro'){ c.lineCap='butt'; c.strokeStyle=MC.ink; c.lineWidth=far?7:9; c.beginPath(); for(const s2 of o.segs){ c.moveTo(s2[0],s2[1]); c.lineTo(s2[2],s2[3]); } c.stroke();
       c.strokeStyle=layer==='problems'&&problemLines.has(o.id)?(problemLines.get(o.id)==='red'?'#d2402f':'#e09f1f'):o.color; c.lineWidth=far?4:5; c.beginPath(); for(const s2 of o.segs){ c.moveTo(s2[0],s2[1]); c.lineTo(s2[2],s2[3]); } c.stroke(); c.lineCap='round'; continue; }
-    if(o.mode==='sea'){ c.strokeStyle=layer==='problems'&&problemLines.has(o.id)?(problemLines.get(o.id)==='red'?'#d2402f':'#e09f1f'):o.color; c.lineWidth=far?3:4; c.setLineDash([10,7]); c.beginPath(); for(const s of o.segs){ c.moveTo(s[0],s[1]); c.lineTo(s[2],s[3]); } c.stroke(); c.setLineDash([]); continue; }
-    c.strokeStyle='#fff'; c.lineWidth=far?7:9; c.beginPath(); for(const s of o.segs){ c.moveTo(s[0],s[1]); c.lineTo(s[2],s[3]); } c.stroke();
-    c.strokeStyle=layer==='problems'&&problemLines.has(o.id)?(problemLines.get(o.id)==='red'?'#d2402f':'#e09f1f'):o.color; c.lineWidth=(o.mode==='rail'?6:5)-(far?1.5:0); c.beginPath(); for(const s of o.segs){ c.moveTo(s[0],s[1]); c.lineTo(s[2],s[3]); } c.stroke();
+    if(o.mode==='sea'){ c.strokeStyle=layer==='problems'&&problemLines.has(o.id)?(problemLines.get(o.id)==='red'?'#d2402f':'#e09f1f'):o.color; c.lineWidth=far?3:4; c.setLineDash([10,7]); tracePoly(c,o.poly); c.stroke(); c.setLineDash([]); continue; }
+    c.strokeStyle='rgba(0,0,0,.3)'; c.lineWidth=far?10:11; tracePoly(c,o.poly); c.stroke();
+    c.strokeStyle=layer==='problems'&&problemLines.has(o.id)?(problemLines.get(o.id)==='red'?'#d2402f':'#e09f1f'):o.color; c.lineWidth=(o.mode==='rail'?7:6)-(far?0.5:0); tracePoly(c,o.poly); c.stroke();
   }
   c.globalAlpha=1; c.setLineDash([]);
 }
@@ -1640,30 +1790,31 @@ function lineProblem(l){
 }
 function refreshProblems(){ problemLines=new Map(); for(const l of S.lines){ const pr=lineProblem(l); if(pr) problemLines.set(l.id,pr); } }
 function draw(){
-  const c=cx;
+  const c=cx, nk=nightK(); setGround(nk);
   c.setTransform(dpr,0,0,dpr,0,0);
-  c.fillStyle='#c9dde9'; c.fillRect(0,0,cw,ch);
+  c.fillStyle=MC.water; c.fillRect(0,0,cw,ch);
   c.save();
   c.translate(cw/2,ch/2); c.scale(cam.z,cam.z); c.translate(-cam.x,-cam.y);
   const layer=layerNow(), focus=focusLine(), far=cam.z<0.75;
   ensureNet(layer,focus,far);
+  if(landPath){ c.fillStyle=MC.land; c.fill(landPath,'evenodd'); c.strokeStyle=MC.coast; c.lineWidth=2.5; c.lineJoin='round'; c.stroke(landPath); }
   c.drawImage(st,0,0,W*T,H*T);
-  if(prefs().night){ const ph=(performance.now()/1000%240)/240, dk=(1-Math.cos(ph*Math.PI*2))/2, a=clamp((dk-0.35)/0.65,0,1)*0.42;
-    if(a>0.01){ c.fillStyle=`rgba(14,22,48,${a.toFixed(3)})`; c.fillRect(-T*4,-T*4,W*T+T*8,H*T+T*8);
+  { const a=nk*0.3;
+    if(a>0.01){
       for(const p of S.towns){ if(p.kind==='industry') continue; const rad=(p.kind==='town'?T*(1.6+Math.min(2,p.pop/4000)):T*0.9), x=p.x*T+T/2, y=p.y*T+T/2, g=c.createRadialGradient(x,y,0,x,y,rad);
         g.addColorStop(0,`rgba(255,214,120,${(a*1.3).toFixed(3)})`); g.addColorStop(1,'rgba(255,214,120,0)'); c.fillStyle=g; c.beginPath(); c.arc(x,y,rad,0,7); c.fill(); } } }
   c.lineCap='round'; c.lineJoin='round';
   c.globalAlpha=1;
-  if(ui.plan && ui.plan.kind==='build'){ c.strokeStyle='#1b2128'; c.globalAlpha=.25; c.lineWidth=12;
+  if(ui.plan && ui.plan.kind==='build'){ c.strokeStyle=MC.ink; c.globalAlpha=.25; c.lineWidth=12;
     c.beginPath(); ui.plan.path.forEach((i,k)=>{ const x=(i%W)*T+T/2, y=((i/W)|0)*T+T/2; k?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke(); c.globalAlpha=1;
-    c.setLineDash([6,5]); c.strokeStyle='#1b2128'; c.lineWidth=2.5; c.stroke(); c.setLineDash([]); }
+    c.setLineDash([6,5]); c.strokeStyle=MC.ink; c.lineWidth=2.5; c.stroke(); c.setLineDash([]); }
   drawIntl(c);
   for(const pj of S.projects||[]){
     const pct=Math.round(clamp((S.day-pj.start)/(pj.done-pj.start),0,1)*100);
     let x,y; if(pj.kind==='bridge'){ const i=pj.rail[Math.floor(pj.rail.length/2)]; x=(i%W)*T+T/2; y=((i/W)|0)*T+T/2; } else if(pj.kind==='hub'){ const t=P(pj.town); x=t.x*T+T/2; y=t.y*T-T*0.6; } else if(pj.kind==='tunnel'){ const a=P(pj.a), b2=P(pj.b); x=(a.x+b2.x)/2*T+T/2; y=(a.y+b2.y)/2*T+T/2; } else if(pj.kind==='upgrade'){ const i=pj.tiles[Math.floor(pj.tiles.length/2)]; if(i==null) continue; x=(i%W)*T+T/2; y=((i/W)|0)*T+T/2; } else if(pj.kind==='track'){ const i=pj.path[Math.floor(pj.path.length/2)]; x=(i%W)*T+T/2; y=((i/W)|0)*T+T/2; } else if(pj.kind==='airport'){ const t=P(pj.town); x=t.x*T+T/2; y=t.y*T-T*0.6; } else { x=pj.x*T+T/2; y=pj.y*T+T/2;
       c.strokeStyle='#e09f1f'; c.lineWidth=3; c.setLineDash([5,4]); c.beginPath(); c.arc(x,y,T*1.1,0,7); c.stroke(); c.setLineDash([]); y-=T*1.6; }
-    const txt=(pj.kind==='town'?pj.name+' ':'')+'🚧 '+pct+'%'; c.font='700 11px Barlow, system-ui, sans-serif'; const w2=c.measureText(txt).width+12;
-    c.fillStyle='#e09f1f'; roundRect(c,x-w2/2,y-9,w2,18,9); c.fill(); c.fillStyle='#1b2128'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(txt,x,y+0.5); c.textAlign='left';
+    const txt=(pj.kind==='town'?pj.name+' ':'')+'🚧 '+pct+'%'; c.font='700 11px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; const w2=c.measureText(txt).width+12;
+    c.fillStyle='#e09f1f'; roundRect(c,x-w2/2,y-9,w2,18,9); c.fill(); c.fillStyle=MC.cas; c.textAlign='center'; c.textBaseline='middle'; c.fillText(txt,x,y+0.5); c.textAlign='left';
   }
   if(ui.foundAt){ const x=ui.foundAt.x*T+T/2, y=ui.foundAt.y*T+T/2, bad=siteProblem(ui.foundAt.x,ui.foundAt.y); c.strokeStyle=bad?'#d2402f':'#1f8a5b'; c.lineWidth=3; c.beginPath(); c.arc(x,y,T*1.2,0,7); c.stroke(); c.fillStyle=bad?'rgba(210,64,47,.2)':'rgba(31,138,91,.2)'; c.fill(); }
   // places
@@ -1671,10 +1822,11 @@ function draw(){
   if(ui.pickA!=null) ring(c,P(ui.pickA));
   if(ui.sel && ui.sel.kind==='town') ring(c,P(ui.sel.id));
   if(ui.stops.length){
-    c.strokeStyle='#1b2128'; c.lineWidth=2.5; c.setLineDash([7,6]); c.beginPath();
+    const u=1/Math.min(cam.z,1); // keep the plan readable when zoomed out
+    c.strokeStyle=MC.ink; c.lineWidth=3*u; c.setLineDash([2*u,9*u]); c.beginPath();
     ui.stops.forEach((id,k)=>{ const t=P(id); k?c.lineTo(t.x*T+T/2,t.y*T+T/2):c.moveTo(t.x*T+T/2,t.y*T+T/2); }); c.stroke(); c.setLineDash([]);
-    ui.stops.forEach((id,k)=>{ const t=P(id), x=t.x*T+T/2, y=t.y*T+T/2; c.fillStyle='#1b2128'; c.beginPath(); c.arc(x,y,10,0,7); c.fill();
-      c.fillStyle='#fff'; c.font='700 13px Barlow Condensed, Arial Narrow, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(String(k+1),x,y+1); });
+    ui.stops.forEach((id,k)=>{ const t=P(id), x=t.x*T+T/2, y=t.y*T+T/2; c.fillStyle=MC.ink; c.beginPath(); c.arc(x,y,11*u,0,7); c.fill();
+      c.fillStyle=MC.cas; c.font=`700 ${(14*u).toFixed(1)}px "Bahnschrift SemiCondensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif`; c.textAlign='center'; c.textBaseline='middle'; c.fillText(String(k+1),x,y+1); });
   }
   for(const v of S.vehicles){
     const p=vehWorld(v); if(!p) continue; const l=lineById(v.line), m=MODELS[v.model];
@@ -1684,31 +1836,31 @@ function draw(){
     c.globalAlpha = focus==null||focus===l.id ? 1 : 0.25;
     c.save(); c.translate(p.x,p.y); c.rotate(p.ang);
     if(m.mode==='sea'){
-      const L2=m.kind==='freight'?20:16; c.fillStyle='#fff'; c.beginPath(); c.moveTo(L2/2+2,0); c.lineTo(L2/2-3,-6); c.lineTo(-L2/2,-6); c.lineTo(-L2/2,6); c.lineTo(L2/2-3,6); c.closePath(); c.fill();
-      c.fillStyle=m.kind==='freight'?'#3b4249':l.color; c.beginPath(); c.moveTo(L2/2,0); c.lineTo(L2/2-4,-4.5); c.lineTo(-L2/2+1.5,-4.5); c.lineTo(-L2/2+1.5,4.5); c.lineTo(L2/2-4,4.5); c.closePath(); c.fill();
-      c.fillStyle='#fff'; c.fillRect(-L2/4,-2,L2/3,4);
+      const L2=m.kind==='freight'?20:16; c.fillStyle=MC.cas; c.beginPath(); c.moveTo(L2/2+2,0); c.lineTo(L2/2-3,-6); c.lineTo(-L2/2,-6); c.lineTo(-L2/2,6); c.lineTo(L2/2-3,6); c.closePath(); c.fill();
+      c.fillStyle=m.kind==='freight'?MC.freight:l.color; c.beginPath(); c.moveTo(L2/2,0); c.lineTo(L2/2-4,-4.5); c.lineTo(-L2/2+1.5,-4.5); c.lineTo(-L2/2+1.5,4.5); c.lineTo(L2/2-4,4.5); c.closePath(); c.fill();
+      c.fillStyle=MC.cas; c.fillRect(-L2/4,-2,L2/3,4);
     } else if(m.mode==='air'){
-      c.fillStyle='#fff'; c.beginPath(); c.moveTo(9,0); c.lineTo(-7,-6.5); c.lineTo(-4,0); c.lineTo(-7,6.5); c.closePath(); c.fill();
+      c.fillStyle=MC.cas; c.beginPath(); c.moveTo(9,0); c.lineTo(-7,-6.5); c.lineTo(-4,0); c.lineTo(-7,6.5); c.closePath(); c.fill();
       c.fillStyle=l.color; c.beginPath(); c.moveTo(7,0); c.lineTo(-5,-4.5); c.lineTo(-3,0); c.lineTo(-5,4.5); c.closePath(); c.fill();
     } else if(m.mode==='rail'||m.mode==='metro'){
       const cars=3+Math.min(3,Math.ceil(vCars(v)/2)), cl=8;
-      for(let k=0;k<cars;k++){ const x0=-cars*cl/2+k*cl; c.fillStyle='#fff'; roundRect(c,x0-1,-4.5,cl+1,9,2); c.fill();
-        c.fillStyle=m.kind==='freight'?'#3b4249':l.color; roundRect(c,x0,-3.5,cl-1,7,1.5); c.fill(); }
+      for(let k=0;k<cars;k++){ const x0=-cars*cl/2+k*cl; c.fillStyle=MC.cas; roundRect(c,x0-1,-4.5,cl+1,9,2); c.fill();
+        c.fillStyle=m.kind==='freight'?MC.freight:l.color; roundRect(c,x0,-3.5,cl-1,7,1.5); c.fill(); }
       if(m.kind==='freight'){ c.fillStyle=l.color; c.fillRect(-cars*cl/2,-1,cars*cl-1,2); }
     } else {
       const len=m.kind==='freight'?12:m.cap>=70?14:11;
-      c.fillStyle='#fff'; roundRect(c,-len/2-1,-4.5,len+2,9,2.5); c.fill();
-      c.fillStyle=m.kind==='freight'?'#3b4249':l.color; roundRect(c,-len/2,-3.5,len,7,2); c.fill();
+      c.fillStyle=MC.cas; roundRect(c,-len/2-1,-4.5,len+2,9,2.5); c.fill();
+      c.fillStyle=m.kind==='freight'?MC.freight:l.color; roundRect(c,-len/2,-3.5,len,7,2); c.fill();
       if(m.kind==='freight'){ c.fillStyle=l.color; c.fillRect(-len/2+1,-1,len-2,2); }
     }
     c.restore();
     if(v.broken){ c.fillStyle='#d2402f'; c.beginPath(); c.arc(p.x,p.y-10,4,0,7); c.fill(); }
-    if(ui.sel&&ui.sel.kind==='veh'&&ui.sel.id===v.id){ c.strokeStyle='#1b2128'; c.lineWidth=2; c.beginPath(); c.arc(p.x,p.y,13,0,7); c.stroke(); }
+    if(ui.sel&&ui.sel.kind==='veh'&&ui.sel.id===v.id){ c.strokeStyle=MC.ink; c.lineWidth=2; c.beginPath(); c.arc(p.x,p.y,13,0,7); c.stroke(); }
   }
   c.globalAlpha=1;
-  c.textAlign='center'; c.textBaseline='alphabetic'; c.font='700 13px Barlow Condensed, Arial Narrow, sans-serif';
-  if(prefs().pops && !far) for(const f of floats){ c.globalAlpha=Math.min(1,f.life); c.lineWidth=3.5; c.strokeStyle='#fff';
-    const y=f.y-(2.6-f.life)*12; c.strokeText(f.txt,f.x,y); c.fillStyle=f.rent?'#17673f':'#1b2128'; c.fillText(f.txt,f.x,y); }
+  c.textAlign='center'; c.textBaseline='alphabetic'; c.font='700 13px "Bahnschrift SemiCondensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif';
+  if(prefs().pops && !far) for(const f of floats){ c.globalAlpha=Math.min(1,f.life); c.lineWidth=3.5; c.strokeStyle=MC.cas;
+    const y=f.y-(2.6-f.life)*12; c.strokeText(f.txt,f.x,y); c.fillStyle=f.rent?MC.rent:MC.ink; c.fillText(f.txt,f.x,y); }
   c.globalAlpha=1;
   c.restore();
   drawLabels(c);
@@ -1718,28 +1870,28 @@ function drawPlace(c,p,focus){
   const dim = focus!=null && !lineById(focus)?.stops.includes(p.id);
   c.globalAlpha = dim ? 0.5 : 1;
   if(p.kind==='industry'){
-    const d=IND[p.type]; c.fillStyle='#fff'; roundRect(c,x-9,y-9,18,18,4); c.fill(); c.fillStyle=d.color; roundRect(c,x-7.5,y-7.5,15,15,3); c.fill();
-    c.fillStyle='#fff'; c.font='700 11px Barlow, system-ui, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(d.glyph,x,y+0.5);
+    const d=IND[p.type]; c.fillStyle=MC.cas; roundRect(c,x-9,y-9,18,18,4); c.fill(); c.fillStyle=d.color; roundRect(c,x-7.5,y-7.5,15,15,3); c.fill();
+    c.fillStyle=MC.cas; c.font='700 11px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(d.glyph,x,y+0.5);
   } else if(p.kind==='attraction'){
-    c.fillStyle='#fff'; star(c,x,y,11,5); c.fill(); c.fillStyle='#e09f1f'; star(c,x,y,8.5,3.8); c.fill();
+    c.fillStyle=MC.cas; star(c,x,y,11,5); c.fill(); c.fillStyle='#e09f1f'; star(c,x,y,8.5,3.8); c.fill();
   } else if(p.kind==='village'){
-    c.fillStyle='#fff'; c.strokeStyle='#1b2128'; c.lineWidth=2; c.beginPath(); c.arc(x,y,n>1?6:4.5,0,7); c.fill(); c.stroke();
+    c.fillStyle=MC.cas; c.strokeStyle=MC.ink; c.lineWidth=2; c.beginPath(); c.arc(x,y,n>1?6:4.5,0,7); c.fill(); c.stroke();
   } else {
     const r=6+Math.min(7,p.pop/1100);
-    c.fillStyle='#fff'; c.strokeStyle='#1b2128'; c.lineWidth=n>1?3.5:2.5;
+    c.fillStyle=MC.cas; c.strokeStyle=MC.ink; c.lineWidth=n>1?4:3;
     if(n>1){ roundRect(c,x-r-3,y-r,r*2+6,r*2,r); } else { c.beginPath(); c.arc(x,y,r,0,7); }
     c.fill(); c.stroke();
-    if(stLv(p)){ c.strokeStyle='#1b2128'; c.lineWidth=1.5; for(let k=1;k<=stLv(p);k++){ c.beginPath(); c.arc(x,y,r+2+k*3,0,7); c.stroke(); } }
-    if(p.port){ c.fillStyle='#1f77b4'; c.font='700 11px Barlow, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('⚓',x-r-6,y+r+4); }
-    if(p.airport){ c.fillStyle='#1b2128'; c.save(); c.translate(x+r+5,y-r-3); c.rotate(-Math.PI/4); c.beginPath(); c.moveTo(6,0); c.lineTo(-5,-4.5); c.lineTo(-3,0); c.lineTo(-5,4.5); c.closePath(); c.fill(); c.restore(); }
+    if(stLv(p)){ c.strokeStyle=MC.ink; c.lineWidth=1.5; for(let k=1;k<=stLv(p);k++){ c.beginPath(); c.arc(x,y,r+2+k*3,0,7); c.stroke(); } }
+    if(p.port){ c.fillStyle=MC.anchor; c.font='700 11px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('⚓',x-r-6,y+r+4); }
+    if(p.airport){ c.fillStyle=MC.ink; c.save(); c.translate(x+r+5,y-r-3); c.rotate(-Math.PI/4); c.beginPath(); c.moveTo(6,0); c.lineTo(-5,-4.5); c.lineTo(-3,0); c.lineTo(-5,4.5); c.closePath(); c.fill(); c.restore(); }
   }
   const owned=cam.z<0.8?0:S.props.filter(b=>b.town===p.id).length;
-  if(owned){ const bx=x-(p.kind==='town'?14:10), by=y-(p.kind==='town'?12:9); c.fillStyle='#1b2128'; c.save(); c.translate(bx,by); c.rotate(Math.PI/4); c.fillRect(-4,-4,8,8); c.restore();
-    if(owned>1){ c.fillStyle='#fff'; c.font='700 8px Barlow, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(owned,bx,by+0.5); } }
+  if(owned){ const bx=x-(p.kind==='town'?14:10), by=y-(p.kind==='town'?12:9); c.fillStyle=MC.ink; c.save(); c.translate(bx,by); c.rotate(Math.PI/4); c.fillRect(-4,-4,8,8); c.restore();
+    if(owned>1){ c.fillStyle=MC.cas; c.font='700 8px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(owned,bx,by+0.5); } }
   c.globalAlpha=1;
 }
 function star(c,x,y,R,r){ c.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r:R; c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } c.closePath(); }
-function ring(c,t){ c.strokeStyle='#1b2128'; c.lineWidth=2.5; c.setLineDash([6,5]); c.beginPath(); c.arc(t.x*T+T/2,t.y*T+T/2,small(t)?T*1.1:T*1.7,0,7); c.stroke(); c.setLineDash([]); }
+function ring(c,t){ c.strokeStyle=MC.ink; c.lineWidth=2.5; c.setLineDash([6,5]); c.beginPath(); c.arc(t.x*T+T/2,t.y*T+T/2,small(t)?T*1.1:T*1.7,0,7); c.stroke(); c.setLineDash([]); }
 function drawLabels(c){
   c.textAlign='left'; c.textBaseline='middle'; c.lineJoin='round';
   const placed=[], hit=q=>placed.some(o=>q.x<o.x+o.w&&q.x+q.w>o.x&&q.y<o.y+o.h&&q.y+q.h>o.y);
@@ -1753,23 +1905,23 @@ function drawLabels(c){
     if(s.x<-150||s.x>cw+150||s.y<-40||s.y>ch+40) continue;
     const big=p.kind==='town', fs=big?15:12.5, name=p.name;
     const sub=big?fmtPop(p.pop)+(p.type&&p.type!=='city'&&p.type!=='market'?' · '+TOWN_TYPES[p.type].name.split(' ')[0]:''):'';
-    c.font=`700 ${fs}px Barlow Condensed, Arial Narrow, sans-serif`; const nw=c.measureText(name).width;
-    c.font='500 11px Barlow, system-ui, sans-serif'; const sw=sub?c.measureText(sub).width:0;
+    c.font=`700 ${fs}px "Bahnschrift SemiCondensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif`; const nw=c.measureText(name).width;
+    c.font='500 11px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; const sw=sub?c.measureText(sub).width:0;
     const w=Math.max(nw,sw), h=big?27:15;
     const cands=[{x:s.x+rr+4,y:s.y-h/2},{x:s.x-rr-4-w,y:s.y-h/2},{x:s.x-w/2,y:s.y+rr+2},{x:s.x-w/2,y:s.y-rr-2-h}];
     let at=cands.find(q=>!hit({x:q.x,y:q.y,w,h}));
     if(!at){ if(!big&&!forced) continue; at=cands[0]; }
     placed.push({x:at.x,y:at.y,w,h});
     const ny=at.y+(big?8:h/2);
-    c.font=`700 ${fs}px Barlow Condensed, Arial Narrow, sans-serif`; c.lineWidth=4; c.strokeStyle='rgba(255,255,255,.95)';
-    c.strokeText(name,at.x,ny); c.fillStyle='#1b2128'; c.fillText(name,at.x,ny);
-    if(sub){ c.font='500 11px Barlow, system-ui, sans-serif'; c.strokeText(sub,at.x,at.y+21); c.fillStyle='#6b7580'; c.fillText(sub,at.x,at.y+21); }
+    c.font=`700 ${fs}px "Bahnschrift SemiCondensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif`; c.lineWidth=4; c.strokeStyle=MC.halo;
+    c.strokeText(name,at.x,ny); c.fillStyle=MC.ink; c.fillText(name,at.x,ny);
+    if(sub){ c.font='500 11px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; c.strokeText(sub,at.x,at.y+21); c.fillStyle=MC.muted; c.fillText(sub,at.x,at.y+21); }
     let wait=0; if(isPax(p)) for(const f in p.waiting) wait+=p.waiting[f]; else for(const d in p.cwait) wait+=p.cwait[d];
     const bad=isPax(p)&&p.rating<0.45;
     if(wait>=1 && prefs().waits && (!(cam.z<0.75||ui.layer==='problems') || bad)){
-      const wt=Math.floor(wait)+(isPax(p)?'':'t'); c.font='700 10.5px Barlow, system-ui, sans-serif'; const ww=c.measureText(wt).width+10;
+      const wt=Math.floor(wait)+(isPax(p)?'':'t'); c.font='700 10.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; const ww=c.measureText(wt).width+10;
       const bx=s.x-rr-ww+4, by=s.y-rr-4;
-      c.fillStyle=isPax(p)&&p.rating<0.45?'#d2402f':'#1b2128'; roundRect(c,bx,by-8,ww,16,8); c.fill(); c.fillStyle='#fff'; c.fillText(wt,bx+5,by+0.5);
+      c.fillStyle=isPax(p)&&p.rating<0.45?'#d2402f':MC.ink; roundRect(c,bx,by-8,ww,16,8); c.fill(); c.fillStyle=MC.cas; c.fillText(wt,bx+5,by+0.5);
     }
   }
 }
@@ -1785,7 +1937,9 @@ function s2w(x,y){ return { x:(x-cw/2)/cam.z+cam.x, y:(y-ch/2)/cam.z+cam.y }; }
 
 // ---------- HUD ----------
 let lastCash=null, lastDate=null;
+let picking=false;
 function hud(){
+  const pk=['line','road','rail','airport','port','bridge','found'].includes(ui.tool); if(pk!==picking){ picking=pk; document.body.classList.toggle('picking',pk); }
   const m=Math.round(S.money);
   if(m!==lastCash){ lastCash=m; $('cash').textContent=money(m); $('cash').classList.toggle('neg',m<0); }
   const d=dateStr(S.day); if(d!==lastDate){ lastDate=d; $('date').textContent=d; }
@@ -2063,7 +2217,7 @@ function propSection(p){
   const owned=mine.map(b=>{ const i=S.props.indexOf(b), net=propRent(b)-propUpkeep(b), tot=propPL(b);
     return `<div class="veh"><div class="nm">${PT[b.type].name}</div>
       <div class="sp">Earns <span class="${net>=0?'pos':'neg'}">${signed(net)}</span>/mo · paid ${money(b.paid)} · worth ${money(propValue(b))}<br>Overall <span class="${tot>=0?'pos':'neg'}">${signed(tot)}</span>${PT[b.type].boost?` · draws ${Math.round(PT[b.type].boost*100)}% more travellers`:''}</div>
-      <button class="btn warn" data-act="sellProp" data-id="${i}">Sell ${money(propValue(b))}</button></div>`; }).join('');
+      <button class="btn warn" data-act="sellProp" data-id="${i}">${ui.confirm==='sellProp'+i?'Tap again to sell':'Sell '+money(propValue(b))}</button></div>`; }).join('');
   const full=mine.length>=maxProps(p);
   const buy=full?'':Object.entries(PT).filter(([k])=>canHost(k,p)).map(([k,pt])=>{
     const locked=(pt.minPop&&sizeOf(p)<pt.minPop)||(pt.year&&year()<pt.year), pr=propPrice(k,p);
@@ -2094,7 +2248,7 @@ function vehSheet(v){
     ${(old||upgrade)?`<button class="btn pri" data-act="replace" data-id="${v.id}" ${S.money<repCost?'disabled':''} data-cost="${repCost}">Replace with ${MODELS[best].name} (${money(repCost)})</button>`:''}
     <button class="btn" data-act="moveVeh" data-id="${v.id}">Move to another line</button>
   </div>
-  <div class="btns"><button class="btn" data-act="selLine" data-id="${l.id}">Back to line</button><button class="btn warn" data-act="sell" data-id="${v.id}">Sell ${money(vehValue(v))}</button></div>`);
+  <div class="btns"><button class="btn" data-act="selLine" data-id="${l.id}">Back to line</button><button class="btn warn" data-act="sell" data-id="${v.id}">${ui.confirm==='sell'+v.id?'Tap again to sell':'Sell '+money(vehValue(v))}</button></div>`);
 }
 function modelRows(l, kinds){
   const lpT=linePaths.get(l.id), tl=l.mode==='rail'?minTrack(lpT&&lpT.path):3;
@@ -2127,7 +2281,7 @@ function lineSheet(l){
   <div class="rows">${l.stops.map(id=>{ const t=P(id), w=Math.floor(waitAtFor(t,l)); return `<button class="row" data-act="selTown" data-id="${id}"><span>${esc(t.name)}</span><b class="${w>40?'warnc':''}">${w}${t.kind==='industry'?' t':''} waiting</b></button>`; }).join('')}</div>
   <h3>${vehWord(l.mode,2).replace(/^./,c=>c.toUpperCase())} (${vs.length})</h3>
   <div class="rows">${vs.map(v=>{ const m=MODELS[v.model], age=vAge(v); return `<div class="row"><button class="main" style="background:none;border:0;padding:0;text-align:left;font:inherit;color:var(--ink);min-width:0" data-act="selVeh" data-id="${v.id}">${m.name}${vCars(v)?` +${vCars(v)} car${vCars(v)>1?'s':''}`:''}<small class="m">${aboard(v)}/${vCap(v)} aboard · <span class="${age>m.life?'neg':''}">${age.toFixed(1)} yrs</span> · ${signed(v.profitYear)} this year</small></button>
-    <span class="mini"><button class="txt" data-act="moveVeh" data-id="${v.id}">Move</button><button class="txt" data-act="sell" data-id="${v.id}">Sell</button></span></div>`; }).join('')}</div>
+    <span class="mini"><button class="txt" data-act="moveVeh" data-id="${v.id}">Move</button><button class="txt" data-act="sell" data-id="${v.id}">${ui.confirm==='sell'+v.id?'Sure?':'Sell'}</button></span></div>`; }).join('')}</div>
   ${!carModes.includes(l.mode)?`<p class="note">Carriages are for trains and metros. To carry more here, add vehicles or pick a bigger model.</p>`:vs.length&&!vs.some(v=>vCars(v)<CAR.max)?`<p class="note">Every train on this line already has the maximum ${CAR.max} carriages. Add another train for more seats.</p>`:''}
   ${carModes.includes(l.mode)&&vs.some(v=>vCars(v)<CAR.max)?`<div class="btns"><button class="btn pri" data-act="addCarLine" data-id="${l.id}" ${S.money<carPrice()?'disabled':''} data-cost="${carPrice()}">Add a carriage (${money(carPrice())}) · cheapest way to add seats</button></div>`:''}
   ${modelRows(l, lineKinds(l.stops))}
@@ -2151,12 +2305,12 @@ function linesSheet(){
 function buildSheet(){
   const ap=S.towns.filter(t=>t.airport).length;
   showSheet(`<h2>Build${closeBtn}</h2><div class="sub">Terrain shows while you build · planned routes cost half</div>
-  <button class="tool" data-act="tool" data-t="road"><svg viewBox="0 0 24 24"><path d="M8 3L5 21M16 3l3 18M12 4v3M12 11v3M12 18v2"/></svg><b>Road</b><span>For buses and trucks. From ${money(BUILD.road[GRASS]*S.infl)} per tile.</span></button>
-  <button class="tool" data-act="tool" data-t="rail"><svg viewBox="0 0 24 24"><path d="M8 3v18M16 3v18M5 6h14M5 10.5h14M5 15h14M5 19.5h14"/></svg><b>Railway</b><span>For passenger and freight trains. From ${money(BUILD.rail[GRASS]*S.infl)} per tile.</span></button>
-  <button class="tool" data-act="tool" data-t="airport"><svg viewBox="0 0 24 24"><path d="M2 16l20-6-3-2-6 2-5-6H6l3 7-4 1-2-2H2z"/></svg><b>Airport</b><span>Towns of ${AIRPORT_MINPOP.toLocaleString('en-US')}+ people. ${money(airportCost())} plus ${money(AIRPORT_UPKEEP*S.infl)}/mo. You own ${ap}.</span></button>
-  <button class="tool" data-act="tool" data-t="port"><svg viewBox="0 0 24 24"><path d="M12 3v14M8 6h8M5 13c0 4 3 7 7 7s7-3 7-7M3 13h4M17 13h4"/></svg><b>Port</b><span>Coastal towns, attractions or industries. ${money(portCost())} plus ${money(PORT_UPKEEP*S.infl)}/mo, ${buildDays('port')} days. For ferries and cargo ships.</span></button>
-  <button class="tool" data-act="tool" data-t="bridge"><svg viewBox="0 0 24 24"><path d="M2 16h20M4 16V9M20 16V9M4 9c4 0 6 4 8 4s4-4 8-4M8 16v-3M12 16v-3M16 16v-3"/></svg><b>Grand bridge or tunnel</b><span>Mega-project: road and railway together across water between two places. About a year to build. Both ends become landmarks that draw 15% more travellers.</span></button>
-  <button class="tool" data-act="tool" data-t="found"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V11l4-3 4 3v10M13 21V7l3-3 3 3v14M8 14h2M8 17h2M15 10h2M15 13h2M15 16h2"/></svg><b>New town</b><span>Found a town on empty land: ${money(townCost())}, ${buildDays('town')} days. It grows fast when served and pays you development income.</span></button>
+  <button class="tool" data-act="tool" data-t="road"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3L5 21M16 3l3 18M12 4v3M12 11v3M12 18v2"/></svg><b>Road</b><span>For buses and trucks. From ${money(BUILD.road[GRASS]*S.infl)} per tile.</span></button>
+  <button class="tool" data-act="tool" data-t="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18M5 6h14M5 10.5h14M5 15h14M5 19.5h14"/></svg><b>Railway</b><span>For passenger and freight trains. From ${money(BUILD.rail[GRASS]*S.infl)} per tile.</span></button>
+  <button class="tool" data-act="tool" data-t="airport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16l20-6-3-2-6 2-5-6H6l3 7-4 1-2-2H2z"/></svg><b>Airport</b><span>Towns of ${AIRPORT_MINPOP.toLocaleString('en-US')}+ people. ${money(airportCost())} plus ${money(AIRPORT_UPKEEP*S.infl)}/mo. You own ${ap}.</span></button>
+  <button class="tool" data-act="tool" data-t="port"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v14M8 6h8M5 13c0 4 3 7 7 7s7-3 7-7M3 13h4M17 13h4"/></svg><b>Port</b><span>Coastal towns, attractions or industries. ${money(portCost())} plus ${money(PORT_UPKEEP*S.infl)}/mo, ${buildDays('port')} days. For ferries and cargo ships.</span></button>
+  <button class="tool" data-act="tool" data-t="bridge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16h20M4 16V9M20 16V9M4 9c4 0 6 4 8 4s4-4 8-4M8 16v-3M12 16v-3M16 16v-3"/></svg><b>Grand bridge or tunnel</b><span>Mega-project: road and railway together across water between two places. About a year to build. Both ends become landmarks that draw 15% more travellers.</span></button>
+  <button class="tool" data-act="tool" data-t="found"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V11l4-3 4 3v10M13 21V7l3-3 3 3v14M8 14h2M8 17h2M15 10h2M15 13h2M15 16h2"/></svg><b>New town</b><span>Found a town on empty land: ${money(townCost())}, ${buildDays('town')} days. It grows fast when served and pays you development income.</span></button>
   ${(S.projects||[]).length?`<h3>Under construction</h3><div class="rows">${S.projects.map(pj=>`<div class="row"><span style="color:var(--ink)">${esc(projName(pj))}<small class="m">${Math.round(clamp((S.day-pj.start)/(pj.done-pj.start),0,1)*100)}% · ready ${dateStr(pj.done)}</small></span><button class="btn sm" data-act="rushProj" data-id="${pj.id}" ${pj.rushed?'disabled':''}>${pj.rushed?'Rushed':'Rush '+money(pj.cost*0.5)}</button></div>`).join('')}</div>`:''}
   <p class="note">Construction takes time: vehicles can use a road or railway once it opens. To remove unused track or road, use Road or Railway on two places already linked and choose Remove.</p>`);
 }
@@ -2221,7 +2375,7 @@ function foundSheet(){
   if(!ui.foundName) ui.foundName=NEW_TOWN_NAMES.find(n=>!used.has(n))||'New Town';
   showSheet(`<h2>Found a new town${closeBtn}</h2><div class="sub">${prob?esc(prob):`Ready ${dateStr(S.day+buildDays('town'))} · ${buildDays('town')} days`}</div>
   ${prob?'<p class="note">Tap another spot on dry land, away from other places.</p>':`
-  <label class="sub" for="tname">Name</label><input id="tname" class="field" type="text" maxlength="22" value="${esc(ui.foundName)}">
+  <label class="sub" for="tname">Name</label><input id="tname" name="townName" autocomplete="off" class="field" type="text" maxlength="22" value="${esc(ui.foundName)}">
   <div class="rows"><div class="row"><span>Cost</span><b>${money(cost)}</b></div><div class="row"><span>Starts with</span><b>400 people</b></div>
   <div class="row"><span>Development income</span><b>about ${money(4*S.infl)} per resident a month</b></div></div>
   <p class="note">Serve it with your lines and it grows about 1.5% faster each month, becoming a full town at 1,500 people.</p>
@@ -2259,7 +2413,7 @@ function investSheet(){
   const ipo=S.ipo||{}, val=companyValue(), sp=sharePrice(), sent=sentiment();
   const land=(S.land||[]).map((pl,i)=>{ const t=P(pl.town); if(!t) return ''; const v=plotValue(pl,t), paid=pl.paid+(pl.dev?pl.dev.cost:0), g=v-paid; return `<button class="row" data-act="selTown" data-id="${t.id}"><span>${esc(t.name)}${pl.dev?' · '+DEVS[pl.dev.type].name:''}<small class="m">paid ${money(paid)} · worth ${money(v)}${pl.dev&&pl.dev.rentLast?' · rent '+money(pl.dev.rentLast)+'/mo':''}</small></span><b class="${g>=0?'pos':'neg'}">${signed(g)}</b></button>`; }).join('');
   const chartP=()=>{ const h=(ipo.hist||[]); if(h.length<2) return ''; const vals=h.map(x=>x.p), mn=Math.min(...vals), mx=Math.max(...vals), Wc=300, Hc=80, px=i=>8+i*(Wc-16)/(h.length-1), py=v=>Hc-10-(v-mn)/((mx-mn)||1)*(Hc-20);
-    return `<svg class="chart" viewBox="0 0 ${Wc} ${Hc}" role="img" aria-label="Share price"><path d="${vals.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ')}" fill="none" stroke="#1b2128" stroke-width="2"/><text x="8" y="10" font-size="10" fill="#6b7580" font-family="Barlow, sans-serif">$${mx.toFixed(2)}</text></svg>`; };
+    return `<svg class="chart" viewBox="0 0 ${Wc} ${Hc}" role="img" aria-label="Share price"><path d="${vals.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ')}" fill="none" stroke="#e3e2da" stroke-width="2"/><text x="8" y="10" font-size="10" fill="#9aa59f" font-family="system-ui, sans-serif">$${mx.toFixed(2)}</text></svg>`; };
   const rivalCard=(rv,i)=>{ const stake=rv.stake||0, block=Math.round(rv.value*0.05*(1+stake)), sellB=Math.round(rv.value*0.05*0.95), rest=Math.round((1-stake)*rv.value*1.1);
     if(rv.owned){ const sp2=subPrice(rv); return `<div class="veh" style="grid-template-columns:1fr"><div class="nm">${esc(rv.name)} <span class="chip ok">yours</span></div><div class="sp">subsidiary worth ${money(rv.value)} · pays you ${money(rv.divLast||rv.value*0.006)}/mo</div>
       <div class="btns" style="margin-top:6px"><button class="btn sm" data-act="sellSub" data-id="${i}">${ui.confirm==='sellSub'+i?'Tap again to sell':'Sell · '+money(sp2)}</button></div>
@@ -2285,7 +2439,7 @@ function investSheet(){
 function businessSheet(){
   const portfolio=S.props.map((b,i)=>{ const n=b.lastNet??(propRent(b)-propUpkeep(b)), tot=propPL(b);
     return `<div class="lc"><button class="main" data-act="selTown" data-id="${b.town}"><span class="rt">${PT[b.type].name}</span><small class="m">${esc(P(b.town).name)} · <span class="${n>=0?'pos':'neg'}">${signed(n)}</span>/mo · overall <span class="${tot>=0?'pos':'neg'}">${signed(tot)}</span></small></button>
-      <div class="side"><button class="btn warn sm" data-act="sellProp" data-id="${i}">Sell ${money(propValue(b))}</button></div></div>`; }).join('');
+      <div class="side"><button class="btn warn sm" data-act="sellProp" data-id="${i}">${ui.confirm==='sellProp'+i?'Tap again to sell':'Sell '+money(propValue(b))}</button></div></div>`; }).join('');
   const monthly=S.props.reduce((s,b)=>s+(b.lastNet??(propRent(b)-propUpkeep(b))),0), worth=S.props.reduce((s,b)=>s+propValue(b),0);
   const places=S.towns.filter(p=>p.kind!=='village').sort((a,b)=>sizeOf(b)-sizeOf(a));
   showSheet(`<h2>Businesses<button class="btn sm" data-act="invest" style="margin-left:auto">Investments</button>${closeBtn}</h2><div class="sub">${S.props.length} owned · worth ${money(worth)} · ${signed(monthly)}/mo</div>
@@ -2333,13 +2487,13 @@ function chart(){
   const Wc=300, Hc=110, px=i=>8+i*(Wc-16)/(h.length-1), py=v=>Hc-14-(v-mn)/(mx-mn||1)*(Hc-28);
   const path=a=>a.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ');
   return `<svg class="chart" viewBox="0 0 ${Wc} ${Hc}" role="img" aria-label="Company value and cash over the last ${h.length} months">
-    <line x1="8" x2="${Wc-8}" y1="${py(0)}" y2="${py(0)}" stroke="#e1e4e8" stroke-width="1"/>
-    <path d="${path(vals)}" fill="none" stroke="#1b2128" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="${path(cash)}" fill="none" stroke="#1f77b4" stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round"/>
-    <circle cx="${px(h.length-1)}" cy="${py(vals[vals.length-1])}" r="3.5" fill="#1b2128"/>
-    <text x="8" y="10" font-size="10" fill="#6b7580" font-family="Barlow, sans-serif">${money(mx)}</text>
-    <text x="8" y="${Hc-2}" font-size="10" fill="#6b7580" font-family="Barlow, sans-serif">${money(mn)}</text>
-  </svg><p class="note" style="margin-top:2px"><b style="color:var(--ink)">━</b> Company value &nbsp; <b style="color:#1f77b4">╍</b> Cash</p>`;
+    <line x1="8" x2="${Wc-8}" y1="${py(0)}" y2="${py(0)}" stroke="#34413d" stroke-width="1"/>
+    <path d="${path(vals)}" fill="none" stroke="#e3e2da" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="${path(cash)}" fill="none" stroke="#4aa8ff" stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round"/>
+    <circle cx="${px(h.length-1)}" cy="${py(vals[vals.length-1])}" r="3.5" fill="#e3e2da"/>
+    <text x="8" y="10" font-size="10" fill="#9aa59f" font-family="system-ui, sans-serif">${money(mx)}</text>
+    <text x="8" y="${Hc-2}" font-size="10" fill="#9aa59f" font-family="system-ui, sans-serif">${money(mn)}</text>
+  </svg><p class="note" style="margin-top:2px"><b style="color:var(--ink)">━</b> Company value &nbsp; <b style="color:#4aa8ff">╍</b> Cash</p>`;
 }
 function companySheet(){
   const val=companyValue(), last=S.hist[S.hist.length-1]||freshMonth(), pct=clamp(val/goal()*100,0,100);
@@ -2474,13 +2628,13 @@ function mapSheet(err){
   const can=!!sampleFn;
   if(ui.regionMode){ showSheet(`<h2>New region${closeBtn}</h2><div class="sub">Costs ${money(REGION_COST)} · your company keeps everything it has</div>
     <p>Type any real place. Claude maps it and it opens as a new region.</p>${err?`<p class="neg">${esc(err)}</p>`:''}
-    <label class="sub" for="place">Where?</label><input id="place" class="field" type="text" maxlength="80" placeholder="e.g. Thailand, Hong Kong" autocomplete="off" value="${esc(ui.lastPlace||'')}">
+    <label class="sub" for="place">Where?</label><input id="place" name="place" class="field" type="text" maxlength="80" placeholder="e.g. Thailand, Hong Kong…" autocomplete="off" value="${esc(ui.lastPlace||'')}">
     <div class="btns"><button class="btn pri" data-act="realMap">Map this place</button><button class="btn" data-act="regions">Back</button></div>`); return; }
   showSheet(`<h2>${ui.carry?`Stage ${ui.carry.stage}: pick your map`:'New map'}${closeBtn}</h2><div class="sub">${ui.carry?`You start ${STAGES[ui.carry.stage].name} with ${money(ui.carry.money)} · pick any map below (scenarios start a normal Stage 1 game)`:'Starting a map replaces your current company'}</div>
   <p>${can?'Type any real place, like a country, region, island or city. Claude finds its real towns, industries, attractions, main roads, coastline and mountains.':'Real places need Claude, which is not available in this view. You can still play a random map.'}</p>
   ${err?`<p class="neg">${esc(err)}</p>`:''}
   ${can?`<label class="sub" for="place">Where?</label>
-  <input id="place" class="field" type="text" maxlength="80" placeholder="e.g. Malaysia, Scotland, Tokyo" autocomplete="off" value="${esc(ui.lastPlace||'')}">
+  <input id="place" name="place" class="field" type="text" maxlength="80" placeholder="e.g. Malaysia, Scotland, Tokyo…" autocomplete="off" value="${esc(ui.lastPlace||'')}">
   <div class="btns"><button class="btn pri" data-act="realMap">Build real map</button></div>`:''}
   ${!ui.carry&&unclaimedSales().length?`<h3>Cash out a past sale</h3>${unclaimedSales().slice(0,3).map(h=>`<div class="lc"><div class="main"><span class="rt">Start Stage ${carryNext(h)} with ${money(h.sale)}</span><small class="m">from selling ${esc(h.regions)} (${h.from}–${h.to}) · usable once</small></div><div class="side"><button class="btn pri sm" data-act="claimSale" data-cid="${esc(h.cid)}">Start</button></div></div>`).join('')}`:''}
   <h3>Scenarios</h3>
@@ -2525,12 +2679,12 @@ function careerChart(){
   const px=i=>8+i*(Wc-16)/(pts.length-1), py=v=>Hc-14-(v-mn)/(mx-mn||1)*(Hc-28);
   const peak=vals.indexOf(mx);
   return `<svg class="chart" viewBox="0 0 ${Wc} ${Hc}" role="img" aria-label="Company value by year">
-    <line x1="8" x2="${Wc-8}" y1="${py(0)}" y2="${py(0)}" stroke="#e1e4e8"/>
-    <path d="${vals.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ')}" fill="none" stroke="#1b2128" stroke-width="2.2" stroke-linejoin="round"/>
-    <circle cx="${px(peak)}" cy="${py(mx)}" r="3.5" fill="#1f8a5b"/><circle cx="${px(pts.length-1)}" cy="${py(vals[vals.length-1])}" r="3.5" fill="#d2402f"/>
-    <text x="8" y="10" font-size="10" fill="#6b7580" font-family="Barlow, sans-serif">${money(mx)}</text>
-    <text x="8" y="${Hc-2}" font-size="10" fill="#6b7580" font-family="Barlow, sans-serif">${START_YEAR}</text>
-    <text x="${Wc-8}" y="${Hc-2}" font-size="10" fill="#6b7580" text-anchor="end" font-family="Barlow, sans-serif">${year()}</text>
+    <line x1="8" x2="${Wc-8}" y1="${py(0)}" y2="${py(0)}" stroke="#34413d"/>
+    <path d="${vals.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ')}" fill="none" stroke="#e3e2da" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="${px(peak)}" cy="${py(mx)}" r="3.5" fill="#6cc49a"/><circle cx="${px(pts.length-1)}" cy="${py(vals[vals.length-1])}" r="3.5" fill="#ef6b5a"/>
+    <text x="8" y="10" font-size="10" fill="#9aa59f" font-family="system-ui, sans-serif">${money(mx)}</text>
+    <text x="8" y="${Hc-2}" font-size="10" fill="#9aa59f" font-family="system-ui, sans-serif">${START_YEAR}</text>
+    <text x="${Wc-8}" y="${Hc-2}" font-size="10" fill="#9aa59f" text-anchor="end" font-family="system-ui, sans-serif">${year()}</text>
   </svg><p class="note" style="margin-top:2px">Company value by year · <span class="pos">●</span> peak · <span class="neg">●</span> end</p>`;
 }
 function whatWentWrong(){
@@ -2668,7 +2822,7 @@ $('card').addEventListener('click', e=>{
     moveTo(){ const v=S.vehicles.find(x=>x.id===id), to=+b.dataset.line; if(!v||!lineById(to)) return; const from=v.line;
       moveVehicle(v,to); save(); toast(`Moved to line ${to}.${lineById(from)?'':' Line '+from+' closed.'}`,'good'); goLine(to); },
     replace(){ const v=S.vehicles.find(x=>x.id===id); if(!v) return; if(replaceVehicle(v)){ toast(`Replaced with a new ${MODELS[v.model].name}.`,'good'); save(); refreshSheet(); } else toast('Not enough cash to replace it.','bad'); },
-    sell(){ const v=S.vehicles.find(x=>x.id===id); if(!v) return; const lid=v.line, val=sellVehicle(v); toast(`Sold for ${money(val)}.`);
+    sell(){ const v=S.vehicles.find(x=>x.id===id); if(!v) return; if(ui.confirm!=='sell'+id){ ui.confirm='sell'+id; refreshSheet(); return; } ui.confirm=null; const lid=v.line, val=sellVehicle(v); toast(`Sold for ${money(val)}.`);
       ui.sel=lineById(lid)?{kind:'line',id:lid}:{kind:'lines'}; save(); refreshSheet(); },
     build_(){},
     planLine(){ const p=ui.plan; setTool('line'); ui.stops=[p.a,p.b]; ui.prefMode=p.mode; ui.planOpen=true; lineHint(); linePlanSheet(); },
@@ -2692,7 +2846,7 @@ $('card').addEventListener('click', e=>{
     buyProp(){ const t=P(id), type=b.dataset.type, pr=propPrice(type,t); if(S.money<pr||S.props.filter(x=>x.town===id).length>=maxProps(t)) return;
       S.money-=pr; S.m.build+=pr; S.props.push({town:id,type,bought:S.day,paid:pr,rentTotal:0,upkeepTotal:0,lastNet:null}); S.stats.biz++;
       computeAll(); save(); toast(`Opened ${PT[type].name} in ${t.name}.`,'good'); refreshSheet(); },
-    sellProp(){ const p=S.props[id]; if(!p) return; const val=propValue(p), tot=propPL(p); S.money+=val; S.m.sales+=val; S.props.splice(id,1);
+    sellProp(){ const p=S.props[id]; if(!p) return; if(ui.confirm!=='sellProp'+id){ ui.confirm='sellProp'+id; refreshSheet(); return; } ui.confirm=null; const val=propValue(p), tot=propPL(p); S.money+=val; S.m.sales+=val; S.props.splice(id,1);
       computeAll(); save(); toast(`Sold for ${money(val)}. Overall ${tot>=0?'gain':'loss'} of ${money(Math.abs(tot))}.`, tot>=0?'good':'bad'); refreshSheet(); },
     bidSlider(){ const t=S.tenders.find(x=>x.id===id); const el=$('card').querySelector(`[data-range=bid][data-id="${id}"]`); if(!t||t.state!=='open'||!el) return; t.myBid=(+el.value)/100; save(); updateDots(); toast(`Bid placed: ${el.value}%.`); refreshSheet(); },
     bid(){ const t=S.tenders.find(x=>x.id===id); if(!t||t.state!=='open') return; t.myBid=+b.dataset.v; save(); updateDots(); toast(`Bid placed: ${Math.round(t.myBid*100)}%.`); refreshSheet(); },
@@ -3073,9 +3227,9 @@ function hallSheet(){
   <h3>Medals</h3>
   <div class="rows">${SCENARIOS.map(sc=>`<div class="row"><span style="color:var(--ink)">${esc(sc.name)}</span><b>${({gold:'🥇 gold',silver:'🥈 silver',bronze:'🥉 bronze',finished:'✓ finished'})[L.medals?.[sc.id]]||'–'}</b></div>`).join('')}</div>
   <h3>Compare with friends</h3>
-  <label class="sub" for="myname">Your name</label><input id="myname" class="field" type="text" maxlength="20" value="${esc(L.name||'')}" placeholder="Shown to friends">
+  <label class="sub" for="myname">Your name</label><input id="myname" name="playerName" autocomplete="off" class="field" type="text" maxlength="20" value="${esc(L.name||'')}" placeholder="Shown to friends">
   <div class="btns"><button class="btn pri" data-act="copyScore">Copy my score code</button></div>
-  <label class="sub" for="fcode">Friend's score code</label><input id="fcode" class="field" type="text" placeholder="Paste a code starting LWS1:">
+  <label class="sub" for="fcode">Friend's score code</label><input id="fcode" name="friendCode" autocomplete="off" spellcheck="false" class="field" type="text" placeholder="Paste a code starting LWS1:…">
   <div class="btns"><button class="btn" data-act="addFriend">Add friend</button></div>
   ${(L.friends||[]).length?`<div class="rows">${L.friends.map((f,i)=>`<div class="row"><span style="color:var(--ink)">${esc(f.name)}<small class="m">best ${money(Math.max(f.best||0,f.peak||0))} · ${f.ach||0} achievements · ${f.gold||0} gold medals</small></span><button class="btn warn sm" data-act="removeFriend" data-id="${i}">Remove</button></div>`).join('')}</div>`:''}
   ${S.over?'':'<div class="btns"><button class="btn" data-act="sellCo">Sell the company</button></div>'}
@@ -3092,10 +3246,10 @@ function backupSheet(){
   const last=S.lastBackup?new Date(S.lastBackup).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'never';
   showSheet(`<h2>Backup and restore${closeBtn}</h2><div class="sub">Last backup: ${last} · company value ${money(companyValue())}</div>
   <p>Your game is saved on this device only. Copy this code into Notes or a message to yourself, ${IN_CLAUDE?'':'or download a save file, '}so you can restore it anywhere.</p>
-  <textarea id="bcode" class="field" rows="4" readonly style="font-size:12px;font-family:ui-monospace,monospace;word-break:break-all">${ui.backupCode?esc(ui.backupCode):'Preparing backup code…'}</textarea>
+  <textarea id="bcode" spellcheck="false" class="field" rows="4" readonly style="font-size:12px;font-family:ui-monospace,monospace;word-break:break-all">${ui.backupCode?esc(ui.backupCode):'Preparing backup code…'}</textarea>
   <div class="btns"><button class="btn pri" data-act="copyBackup" ${ui.backupCode?'':'disabled'}>Copy backup code</button>${IN_CLAUDE?'':`<button class="btn" data-act="downloadBackup" ${ui.backupCode?'':'disabled'}>Download save file</button>`}</div>
   <h3>Restore a company</h3>
-  <textarea id="rcode" class="field" rows="3" placeholder="Paste a backup code here" style="font-size:12px;font-family:ui-monospace,monospace"></textarea>
+  <textarea id="rcode" class="field" rows="3" name="backupCode" autocomplete="off" spellcheck="false" placeholder="Paste a backup code here…" style="font-size:12px;font-family:ui-monospace,monospace"></textarea>
   <div class="btns"><button class="btn warn" data-act="restore">${ui.confirm==='restore'?'Tap again to replace this company':'Restore from code'}</button>
   <label class="btn" style="text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer">Open save file<input id="rfile" type="file" accept=".txt,.json,text/plain,application/json" hidden></label></div>
   <p class="note">Restoring replaces the company on this device.</p>`);
@@ -3111,7 +3265,7 @@ function catchUp(ms){
   const days=Math.min(ms/3600000*AWAY_DAYS_PER_HOUR, AWAY_MAX_DAYS); if(days<1) return false;
   const m0=S.money, v0=companyValue(), d0=S.day, n0=S.news[0], mo0=Math.floor(S.day/30);
   ui.quiet=true; let left=days; while(left>0){ const d=Math.min(0.25,left); step(d); left-=d; } ui.quiet=false;
-  const passed=Math.floor(S.day/30)-mo0, rec=S.hist.slice(-Math.min(passed,S.hist.length));
+  const passed=Math.floor(S.day/30)-mo0, rec=passed>0?S.hist.slice(-Math.min(passed,S.hist.length)):[];
   const sum=k=>rec.reduce((s,h)=>s+(h[k]||0),0);
   const fresh=[]; for(const n of S.news){ if(n===n0) break; fresh.push(n); }
   ui.away={ ms, d0, d1:S.day, money:S.money-m0, value:companyValue()-v0, fares:sum('fares'), cargo:sum('cargo'), rent:sum('rent'), tenders:sum('tenders'),
@@ -3150,15 +3304,36 @@ function frame(now){
   sheetTimer+=dt; if(sheetTimer>0.5){ sheetTimer=0; refreshCosts(); if(ui.sel&&ui.sel.kind==='veh') refreshSheet(); if(ui.layer==='problems') refreshProblems(); }
   requestAnimationFrame(frame);
 }
+// ?test: checks saving and the away summary on a throwaway game. Saving is off, so the real save is never touched.
+function selfTest(){
+  const r=[], ok=(name,c)=>r.push([name,!!c]);
+  try{
+  const a=serialize(); ok('A save loads back unchanged', loadGame(a) && serialize()===a);
+  ok('A broken save is refused', !loadGame('not json') && !loadGame('{"v":2,"towns":[]}') && serialize()===a);
+  ok('Names lose HTML characters', cleanName('<b>"Tom"</b> & Jerry')==='bTom/b & Jerry');
+  S.seenIntro=true; S.day=1; S.hist=[{...freshMonth(), fares:999}];
+  catchUp(3*60000); ok('A short break does not count old months', ui.away && ui.away.fares===0);
+  S.day=29; catchUp(20*60000); ok('A break across a month end counts that month', ui.away && ui.away.fares===S.hist[S.hist.length-1].fares);
+  }catch(e){ ok('Self-check crashed: '+e.message, false); }
+  window.lwSelfTest=r;
+  // read-only hooks for browser tests (only in ?test mode)
+  window.lwTest={ towns:()=>S.towns.map(p=>({name:p.name, kind:p.kind, ...w2s(p.x*T+T/2,p.y*T+T/2)})), money:()=>S.money, lines:()=>S.lines.length, vehicles:()=>S.vehicles.length, roads:()=>roads.reduce((a,v)=>a+(v?1:0),0), overlay:()=>overlay.map(o=>[o.id,o.color,o.mode,(o.segs||o.arcs||[]).length]) };
+  const bad=r.filter(x=>!x[1]).length;
+  console[bad?'error':'log']('Lineworks self-check: '+(bad?bad+' failed':'all '+r.length+' passed'), r);
+  ui.sel={kind:'test'}; showSheet(`<h2>Self-check: ${bad?bad+' failed':'all '+r.length+' passed'}</h2><div class="rows">${r.map(([n,c])=>`<div class="row"><span>${esc(n)}</span><b class="${c?'pos':'neg'}">${c?'pass':'FAIL'}</b></div>`).join('')}</div><p class="note">This is a test game and is not saved. Open the game without ?test to go back to your company.</p>`);
+  return bad;
+}
 function start(data){
   resize();
+  ui.test=new URLSearchParams(location.search).has('test');
+  if(ui.test){ newGame(4242); centerMap(); setTool('inspect'); setSpeed(0); updateDots(); updateRegionBtn(); selfTest(); requestAnimationFrame(t=>{ lastT=t; frame(t); }); return; }
   try{ navigator.storage?.persist?.(); }catch(e){}
   let raw=typeof data?.save==='string'?data.save:null;
   if(!raw){ try{ raw=localStorage.getItem(SAVE_KEY); }catch(e){} }
   const fromHot=typeof data?.save==='string';
   let away=false;
   if(raw&&loadGame(raw)){ if(!fromHot&&S.seenIntro) away=catchUp(Date.now()-(S.savedAt||Date.now())); }
-  else newGame(20261127);
+  else { if(raw&&!fromHot){ try{ localStorage.setItem(SAVE_KEY+'-unreadable', raw); }catch(e){} } newGame(20261127); } // keep a save we could not load instead of autosaving over it
   centerMap(); setTool('inspect'); markTool(null); setSpeed(S.over?0:1); updateDots(); updateRegionBtn();
   if(S.over&&S.sold){ ui.soldInfo=S.sold; ui.sel={kind:'sold'}; soldSheet(S.sold); }
   else if(S.over){ ui.sel={kind:'over'}; overSheet(); }
