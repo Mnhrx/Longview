@@ -13,5 +13,6 @@ A collection of small personal web apps. Each one is a single folder you can ope
 | **Wishlist Planner** | [`wishlist/`](wishlist/) | Works out what to buy and when from your monthly savings, shows what each new want pushes back, and times buys around sales. Saves stay on the device; use Tune → Export backup. The planner logic is a separate pure-function block (for a later merge into Slice); open `wishlist/?test` to see its self-checks. |
 | **Spore** | [`spore/`](spore/) | Spore (v10). |
 | **Lineworks** | [`lineworks/`](lineworks/) | Transit tycoon: roads, railways, airports, freight, businesses and tenders against a rival. Ready-made Singapore and Malaysia maps. Saves stay on the device; use Company → Backup and restore. Edit `game.html`, then run `./build.sh` to rebuild `index.html`. |
+| **Count & Call** | [`countcall/`](countcall/) | Blackjack and Texas Hold'em trainer: basic strategy, Hi-Lo card counting, outs, the rule of 2 and 4 and pot odds, with a guided tutor. Play chips only. Open `countcall/` and use Settings → Run self-tests to check the engines. |
 
 Older versions are kept in git history rather than as copies in the repo — use `git log` or tags to find them.
