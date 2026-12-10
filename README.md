@@ -14,5 +14,6 @@ A collection of small personal web apps. Each one is a single folder you can ope
 | **Spore** | [`spore/`](spore/) | Spore (v10). |
 | **Lineworks** | [`lineworks/`](lineworks/) | Transit tycoon: roads, railways, airports, freight, businesses and tenders against a rival. Ready-made Singapore and Malaysia maps. Saves stay on the device; use Company → Backup and restore. Edit `game.html`, then run `./build.sh` to rebuild `index.html`. |
 | **Count & Call** | [`countcall/`](countcall/) | Blackjack and Texas Hold'em trainer: basic strategy, Hi-Lo card counting, outs, the rule of 2 and 4 and pot odds, with a guided tutor. Play chips only. Open `countcall/` and use Settings → Run self-tests to check the engines. |
+| **Neon Lanes** | [`neonlanes/`](neonlanes/) | Card battler in neon Singapore: four lanes, folklore heroes, blind boxes (play coins only), campaign, AI and pass-and-play. Edit `src/`, then run `node tools/build.js`. |
 
 Older versions are kept in git history rather than as copies in the repo — use `git log` or tags to find them.
