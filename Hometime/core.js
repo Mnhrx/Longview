@@ -1080,9 +1080,17 @@ sortHist(); save();
 // Paid OT is left out so it isn't counted twice; leave, MC and holidays don't count either way.
 // It's unofficial: it follows the "they look at your overall hours" practice, not a payroll rule.
 const bankOn=()=>S().bank!==false;
+// a paid-OT day: you stayed long enough for OT to count. Checked against the day's saved pay settings and your current
+// OT settings, so a day saved before OT was switched on still counts.
+function otDay(r,extra){
+  if(r.otMs>0) return true;
+  const s=S(), cur=s.ot?Math.max(0,+s.otMin||0)*60000:null, saved=r.rate&&r.rate.ot?r.rate.otMin:null;
+  return (saved!=null&&extra>=saved)||(cur!=null&&extra>=cur);
+}
+// extra time on a paid-OT day is all left out (the leftover minutes too): the bank is only for extra time you aren't paid for
 function bankRows(p){
   return state.history.filter(r=>typeOf(r)==='work'&&r.out&&r.in>=p.start&&r.in<p.end).sort((a,b)=>a.in-b.in)
-    .map(r=>{ const sh=r.shift||SHIFT(); let d=(r.out-r.in)-sh; if(d>0) d=Math.max(0,d-(r.otMs||0)); return {r,d:Math.round(d/60000)*60000}; });
+    .map(r=>{ const sh=r.shift||SHIFT(); let d=(r.out-r.in)-sh, ot=false; if(d>0&&otDay(r,d)){ d=0; ot=true; } return {r,d:Math.round(d/60000)*60000,ot}; });
 }
 function bankOf(p){ const rows=bankRows(p); return {rows,bal:rows.reduce((a,x)=>a+x.d,0)}; }
 // a short day is paid in full when the extra time you put in that period covers it
@@ -1533,8 +1541,8 @@ function renderBankCard(animate){
 $('bkCap').onclick=()=>{
   const p=periodOf(Date.now(),pOff), b=bankOf(p);
   $('bankTitle').textContent=`Time bank · ${rangeTxt(p)}`;
-  $('bankIntro').textContent=`Each day against your normal ${dur(SHIFT())}. Extra time adds, short days take away. Paid overtime is left out, and leave, MC and holidays don't count. Balance: ${bankFmt(b.bal)}.`;
-  $('bkList').innerHTML=b.rows.length?b.rows.slice().reverse().map(({r,d})=>`<div class="bkR"><span><b>${dayName(r.in)}</b><small>${fmt(r.in)} – ${fmt(r.out)}${r.banked?' · covered, not docked':''}${r.otMs?' · paid OT left out':''}</small></span><em class="${d>0?'p':d<0?'n':''}">${bankFmt(d)}</em></div>`).join(''):'<p class="note" style="text-align:center;margin:8px 0">No finished workdays in this period yet.</p>';
+  $('bankIntro').textContent=`Each day against your normal ${dur(SHIFT())}. Unpaid extra time adds, short days take away. Days with paid overtime add nothing, and leave, MC and holidays don't count. Balance: ${bankFmt(b.bal)}.`;
+  $('bkList').innerHTML=b.rows.length?b.rows.slice().reverse().map(({r,d,ot})=>`<div class="bkR"><span><b>${dayName(r.in)}</b><small>${fmt(r.in)} – ${fmt(r.out)}${r.banked?' · covered, not docked':''}${ot?' · paid OT day, not banked':''}</small></span><em class="${d>0?'p':d<0?'n':''}">${bankFmt(d)}</em></div>`).join(''):'<p class="note" style="text-align:center;margin:8px 0">No finished workdays in this period yet.</p>';
   const hist=[]; for(let k=1;k<=12;k++){ const q=periodOf(p.start,-k), qb=bankOf(q); if(!qb.rows.length) continue; hist.push(`<div class="bkR"><span><b>${new Date(q.start+15*DAY).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><small>${qb.rows.length} workday${qb.rows.length>1?'s':''}</small></span><em class="${qb.bal>0?'p':qb.bal<0?'n':''}">ended ${bankFmt(qb.bal)}</em></div>`); if(hist.length>=6) break; }
   $('bkHist').innerHTML=hist.join(''); $('bkHist').hidden=$('bkHistT').hidden=!hist.length;
   Sound.pop&&Sound.pop(); haptic(); openSheet('bankSheet');
