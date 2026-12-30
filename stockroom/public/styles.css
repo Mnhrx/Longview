@@ -1,0 +1,19 @@
+/* Plain on purpose: the real look comes after the Home and Sell screens are agreed. */
+:root { --ink: #17211b; --green: #14532d; --line: #8a968e; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 17px/1.5 system-ui, sans-serif; color: var(--ink); background: #f5f7f5; }
+main { max-width: 440px; margin: 0 auto; padding: calc(32px + env(safe-area-inset-top)) 20px 32px; }
+h1 { margin: 0 0 16px; }
+h2 { margin: 0; }
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+input, button { width: 100%; min-height: 52px; font: inherit; border-radius: 10px; }
+input { padding: 0 14px; border: 1px solid var(--line); background: #fff; margin-bottom: 12px; }
+button { border: 0; background: var(--green); color: #fff; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .6; }
+button.quiet { background: none; color: var(--green); border: 1px solid var(--green); margin-top: 16px; }
+:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+#message { color: #a11212; font-weight: 600; }
+#message:empty { margin: 0; }
+#offline { margin: 0; padding: calc(12px + env(safe-area-inset-top)) 20px 12px; background: #7c2d12; color: #fff; text-align: center; }
+.note { font-size: 15px; }

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stockroom</title>
+<meta name="theme-color" content="#14532d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<p id="offline" role="status" hidden>No connection. Nothing can be saved until you are back online.</p>
+<main>
+  <h1>Stockroom</h1>
+  <p id="message" role="alert"></p>
+  <button id="retry" hidden>Try again</button>
+
+  <form id="login" hidden>
+    <input type="text" name="username" autocomplete="username" value="stockroom" hidden>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button>Log in</button>
+  </form>
+
+  <section id="home" hidden>
+    <h2>Backup</h2>
+    <p id="backup-status"></p>
+    <button id="backup">Export everything</button>
+    <p class="note">Saves one zip file: a full copy for restoring, plus spreadsheets for Excel. It will hold customer details, so keep it somewhere private.</p>
+    <button id="logout" class="quiet">Log out</button>
+  </section>
+</main>
+</body>
+</html>

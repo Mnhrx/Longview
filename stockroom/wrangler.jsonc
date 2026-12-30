@@ -1,0 +1,15 @@
+{
+  "name": "stockroom",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "public" },
+  "d1_databases": [
+    // database_id is filled in when the real database is created (see README)
+    { "binding": "DB", "database_name": "stockroom", "database_id": "local-only" }
+  ],
+  // 10 login tries a minute per address
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "8790", "simple": { "limit": 10, "period": 60 } }
+  ]
+}
